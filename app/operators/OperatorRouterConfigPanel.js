@@ -28,8 +28,8 @@ const TRIAL_RESETS = ['12h', '1d', '7d'];
 const PORTAL_LIBRARY = [
   {
     id: 'clean_pin_user',
-    name: 'Clean PIN + User',
-    category: 'Initial · Fast Login',
+    name: 'MikroTicket Style (PIN + User)',
+    category: 'MikroTicket Style · Fast PIN',
     accent: '#1D74F5',
     showBuy: false,
     gradient: 'linear-gradient(145deg,#051123 0%,#0c2344 52%,#15345e 100%)',
@@ -295,7 +295,7 @@ export default function OperatorRouterConfigPanel({
                 <span className="mt-menu-icon"><WifiIcon size={18} /></span>
                 <span>
                   <span className="mt-menu-title">Captive Portal Templates</span>
-                  <span className="mt-menu-sub">Clean PIN + User, African Network Branded, Cafe &amp; Lounge</span>
+                  <span className="mt-menu-sub">MikroTicket Style (PIN + User), African Network Branded, Cafe &amp; Lounge</span>
                 </span>
               </span>
               <span className="mt-menu-chevron">›</span>
@@ -453,7 +453,7 @@ export default function OperatorRouterConfigPanel({
                   })
                 }
               >
-                <ShieldIcon size={14} /> Quick Ticket Preset
+                <ShieldIcon size={14} /> MikroTicket Style Preset
               </button>
               <button
                 type="button"

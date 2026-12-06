@@ -417,7 +417,7 @@ export default function OperatorWifiAutoSetup({
                   onChange={() => setForm((p) => ({ ...p, setup_preset: 'quick_ticket' }))}
                   style={{ width: 16, minHeight: 0 }}
                 />
-                <span>Quick Ticket</span>
+                <span>MikroTicket Style</span>
               </label>
               <label className={`mt-radio-card${form.setup_preset === 'african_network' ? ' mt-radio-card-active' : ''}`}>
                 <input
@@ -438,7 +438,7 @@ export default function OperatorWifiAutoSetup({
               {form.setup_preset === 'existing'
                 ? 'Keep Existing: your HotSpot, users, DNS & portal stay untouched — we only link to Cloud VPS so you can generate vouchers.'
                 : form.setup_preset === 'quick_ticket'
-                  ? 'Quick Ticket Preset (fresh/reset router): disables FastTrack, frees port 80, sets DNS, builds HotSpot & installs Clean PIN + User portal.'
+                  ? 'MikroTicket Style Preset (fresh/reset router): disables FastTrack, frees port 80, sets DNS, builds HotSpot & installs Clean PIN + User portal.'
                   : 'African Network Preset (fresh/reset router): full HotSpot + DNS setup with branded African Network portal & Online Buy link.'}
             </span>
           </p>

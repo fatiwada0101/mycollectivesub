@@ -624,7 +624,7 @@ export default function OperatorFleetTab({
                             onChange={() => setOnboardForm((p) => ({ ...p, setup_preset: 'quick_ticket' }))}
                             style={{ width: 16, minHeight: 0 }}
                           />
-                          <span>Quick Ticket</span>
+                          <span>MikroTicket Style</span>
                         </label>
                         <label className={`mt-radio-card${onboardForm.setup_preset === 'african_network' ? ' mt-radio-card-active' : ''}`}>
                           <input
