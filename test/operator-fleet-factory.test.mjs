@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+﻿import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
@@ -1004,7 +1004,7 @@ test('operator local Wi-Fi auto-setup registers VPS peer directly, rolls back on
     const allCmds = executedBatches.flatMap((b) => b.commands || []);
     assert.ok(allCmds.some((c) => c.path === '/certificate/add' && c.params.name === 'mcs-api-tpl'));
     assert.ok(allCmds.some((c) => c.path === '/certificate/sign' && c.params.numbers === '*C1' && c.params.name === 'mcs-api-cert'));
-    const applyBatch = executedBatches[executedBatches.length - 1];
+    const applyBatch = executedBatches.find((b) => (b.commands || []).some((c) => c.path === '/interface/wireguard/peers/add'));
     const wwwSslIdx = applyBatch.commands.findIndex((c) => c.path === '/ip/service/set');
     const wgPeerIdx = applyBatch.commands.findIndex((c) => c.path === '/interface/wireguard/peers/add');
     const wgAddrIdx = applyBatch.commands.findIndex((c) => c.path === '/ip/address/add');
@@ -1445,23 +1445,23 @@ test('reset-router onboarding deduplicates owned routers, starts offline until v
     Boolean,
   });
 
-  // 1. First onboard of "Rimi" inserts row as offline + pending_apply (NO false optimistic online)
-  const firstRes = await onboardPost(new Request('https://www.africannetwork.com.ng/api/operators/routers/onboard', {
+  const post = (payload) => onboardPost(new Request('https://www.africannetwork.com.ng/api/operators/routers/onboard', {
     method: 'POST',
-    body: JSON.stringify({ mode: 'local_connector', router_name: 'Rimi', wg_public_key: keyA }),
+    body: JSON.stringify({ mode: 'local_connector', ...payload }),
   }));
+
+  // 1. First onboard of "Rimi" inserts row as offline + pending_apply (NO false optimistic online) and stores serial
+  const firstRes = await post({ router_name: 'Rimi', wg_public_key: keyA, hardware_serial: 'sn-rimi-0001' });
   assert.equal(firstRes.status, 201);
   const firstBody = await firstRes.json();
   assert.equal(firstBody.reconnected, false);
   assert.equal(firstBody.router.status, 'offline');
   assert.equal(firstBody.router.onboarding_status, 'pending_apply');
   assert.equal(storedRouters.length, 1);
+  assert.equal(storedRouters[0].hardware_serial, 'SN-RIMI-0001');
 
-  // 2. Retrying after factory reset (new keyB, same name "Rimi", no router_id) reconnects existing row & rotates old keyA
-  const resetRes = await onboardPost(new Request('https://www.africannetwork.com.ng/api/operators/routers/onboard', {
-    method: 'POST',
-    body: JSON.stringify({ mode: 'local_connector', router_name: 'Rimi', wg_public_key: keyB }),
-  }));
+  // 2. Factory reset (new WireGuard key, SAME hardware serial) reconnects the same row & rotates old keyA
+  const resetRes = await post({ router_name: 'Rimi', wg_public_key: keyB, hardware_serial: 'SN-RIMI-0001' });
   assert.equal(resetRes.status, 200);
   const resetBody = await resetRes.json();
   assert.equal(resetBody.reconnected, true);
@@ -1470,31 +1470,30 @@ test('reset-router onboarding deduplicates owned routers, starts offline until v
   assert.equal(storedRouters.length, 1, 'must NOT create duplicate router after factory reset');
   assert.ok(removedPeers.some((p) => p.publicKey === keyA), 'old WireGuard peer key must be cleaned up on VPS');
 
-  // 3. Generic factory-default "MikroTik": reuses existing offline "MikroTik" instead of spawning duplicates
-  const mk1Res = await onboardPost(new Request('https://www.africannetwork.com.ng/api/operators/routers/onboard', {
-    method: 'POST',
-    body: JSON.stringify({ mode: 'local_connector', router_name: 'MikroTik', wg_public_key: keyC }),
-  }));
-  assert.equal(mk1Res.status, 201);
+  // 3. A DIFFERENT physical router with the SAME name must be added as a new row and never overwrite the first
+  const otherRes = await post({ router_name: 'Rimi', wg_public_key: keyC, hardware_serial: 'SN-OTHER-0002' });
+  assert.equal(otherRes.status, 201);
+  assert.equal((await otherRes.json()).reconnected, false);
   assert.equal(storedRouters.length, 2);
+  assert.equal(storedRouters[0].wg_public_key, keyB, 'first router must be untouched');
+  assert.equal(storedRouters[0].hardware_serial, 'SN-RIMI-0001');
 
-  const mkRetryRes = await onboardPost(new Request('https://www.africannetwork.com.ng/api/operators/routers/onboard', {
-    method: 'POST',
-    body: JSON.stringify({ mode: 'local_connector', router_name: 'MikroTik', wg_public_key: keyD }),
-  }));
-  assert.equal(mkRetryRes.status, 200);
-  assert.equal((await mkRetryRes.json()).reconnected, true);
-  assert.equal(storedRouters.length, 2, 'offline default-named MikroTik must be reconnected, not duplicated');
+  // 4. Several default-named "MikroTik" routers (offline or online) each become their own row
+  const mk1 = await post({ router_name: 'MikroTik', wg_public_key: keyD, hardware_serial: 'SN-MK-0003' });
+  assert.equal(mk1.status, 201);
+  const mk2 = await post({ router_name: 'MikroTik', wg_public_key: keyA, hardware_serial: 'SN-MK-0004' });
+  assert.equal(mk2.status, 201);
+  const mk3 = await post({ router_name: 'MikroTik', wg_public_key: 'I1aSNnv4/pouuP3k7oumEHfQe1h763vr9exUVyQNA7E=' });
+  assert.equal(mk3.status, 201, 'same name alone must never match an existing router');
+  assert.equal(storedRouters.length, 5);
 
-  // 4. If existing generic "MikroTik" IS genuinely online, adding a 2nd physical router creates a separate row
-  storedRouters[1].status = 'online';
-  storedRouters[1].onboarding_status = 'active';
-  const mkSecondSiteRes = await onboardPost(new Request('https://www.africannetwork.com.ng/api/operators/routers/onboard', {
-    method: 'POST',
-    body: JSON.stringify({ mode: 'local_connector', router_name: 'MikroTik', wg_public_key: keyC }),
-  }));
-  assert.equal(mkSecondSiteRes.status, 201);
-  assert.equal(storedRouters.length, 3, 'live online default-named router must not be hijacked by a second site');
+  // 5. Retrying the very same router (same serial or same key) reconnects instead of duplicating
+  const retrySerial = await post({ router_name: 'Whatever', wg_public_key: keyC, hardware_serial: 'SN-MK-0003' });
+  assert.equal(retrySerial.status, 200);
+  assert.equal((await retrySerial.json()).router.id, storedRouters[2].id);
+  const retryKey = await post({ router_name: 'Whatever', wg_public_key: 'I1aSNnv4/pouuP3k7oumEHfQe1h763vr9exUVyQNA7E=' });
+  assert.equal(retryKey.status, 200);
+  assert.equal(storedRouters.length, 5);
 
   // 5. Verify RouterOS CLI script fallback (`an-cert-repair`) when direct API /certificate/sign returns no cert
   const wifiMod = await import('../lib/operator-local-wifi.js');
@@ -1578,7 +1577,7 @@ test('reset-router onboarding deduplicates owned routers, starts offline until v
     assert.equal(res.router.status, 'online');
     assert.equal(cliSigned, true, 'must fall back to RouterOS CLI an-cert-repair script when direct sign yields no cert');
     assert.equal(scriptRemoved, true, 'temporary an-cert-repair script must be cleaned up');
-    const finalApply = cliBatches[cliBatches.length - 1];
+    const finalApply = cliBatches.find((b) => (b.commands || []).some((c) => c.path === '/interface/wireguard/peers/add'));
     assert.ok(finalApply.commands.some((c) => c.path === '/ip/service/set' && c.params.certificate === 'mcs-api-cert'));
   } finally {
     if (prevCap === undefined) delete globalThis.Capacitor;

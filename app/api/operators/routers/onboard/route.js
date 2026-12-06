@@ -65,9 +65,13 @@ async function resolveHubAndSlot() {
   return { hub, slot };
 }
 
-const GENERIC_DEFAULT_ROUTER_NAMES = new Set(['', 'mikrotik', 'my-mikrotik']);
-
-async function findOwnedRouterToReconnect(ownerId, { wgPublicKey = '', routerName = '' } = {}) {
+/**
+ * Finds the SAME physical router already owned by this operator.
+ * Matching is by stable identity ONLY (never by name) so a new router can never overwrite another:
+ *   1. Hardware serial number (survives factory reset)
+ *   2. WireGuard public key (same router retrying setup)
+ */
+async function findOwnedRouterToReconnect(ownerId, { wgPublicKey = '', hardwareSerial = '' } = {}) {
   try {
     const table = supabaseAdmin.from('routers');
     if (typeof table?.select !== 'function') return null;
@@ -76,35 +80,15 @@ async function findOwnedRouterToReconnect(ownerId, { wgPublicKey = '', routerNam
     const { data: ownedRouters, error } = await query.eq('owner_id', ownerId);
     if (error || !Array.isArray(ownedRouters) || ownedRouters.length === 0) return null;
 
+    const serial = String(hardwareSerial || '').trim().toUpperCase();
+    if (serial) {
+      const bySerial = ownedRouters.find((r) => r && r.hardware_serial && String(r.hardware_serial).toUpperCase() === serial);
+      if (bySerial) return bySerial;
+    }
     const cleanKey = String(wgPublicKey || '').trim();
     if (cleanKey) {
-      const exactKeyMatch = ownedRouters.find((r) => r && r.wg_public_key && r.wg_public_key === cleanKey);
-      if (exactKeyMatch) return exactKeyMatch;
-    }
-
-    const norm = (val) => String(val || '').trim().toLowerCase();
-    const targetName = norm(routerName);
-    if (!targetName) return null;
-
-    const byRecency = (a, b) =>
-      Date.parse(b?.updated_at || b?.last_seen_at || b?.created_at || 0) -
-      Date.parse(a?.updated_at || a?.last_seen_at || a?.created_at || 0);
-
-    const sameName = ownedRouters.filter((r) => r && norm(r.name) === targetName).sort(byRecency);
-    if (sameName.length === 0) return null;
-
-    // Prefer reconnecting an offline or incomplete setup row (e.g. after factory reset or retry)
-    const offlineOrPending = sameName.find(
-      (r) =>
-        r.status !== 'online' ||
-        ['pending_apply', 'pending_bootstrap', 'awaiting_vps'].includes(r.onboarding_status)
-    );
-    if (offlineOrPending) return offlineOrPending;
-
-    // For an explicit custom router name (e.g. "Rimi"), also reconnect instead of duplicating.
-    // For generic factory default ("MikroTik"), avoid hijacking an actively online different router.
-    if (!GENERIC_DEFAULT_ROUTER_NAMES.has(targetName)) {
-      return sameName[0];
+      const byKey = ownedRouters.find((r) => r && r.wg_public_key && r.wg_public_key === cleanKey);
+      if (byKey) return byKey;
     }
     return null;
   } catch {
@@ -171,6 +155,9 @@ export async function POST(request) {
         ? String(body.dns_name || 'hotspot.mycollectivesub.net').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '') || 'hotspot.mycollectivesub.net'
         : null;
       const requestedName = String(body.router_name || body.name || '').trim().slice(0, 100);
+      const hardwareSerial = /^[A-Za-z0-9-]{4,40}$/.test(String(body.hardware_serial || '').trim())
+        ? String(body.hardware_serial).trim().toUpperCase()
+        : '';
 
       let existing = null;
       let autoReconnected = false;
@@ -183,7 +170,7 @@ export async function POST(request) {
       } else {
         const matched = await findOwnedRouterToReconnect(user.id, {
           wgPublicKey,
-          routerName: requestedName,
+          hardwareSerial,
         });
         if (matched) {
           existing = matched;
@@ -236,9 +223,7 @@ export async function POST(request) {
           routerName: resolvedName,
         });
 
-        const { data: updatedRouter, error: updateErr } = await supabaseAdmin
-          .from('routers')
-          .update({
+        const updateBase = {
             name: resolvedName,
             identity: String(body.identity || existing.identity || resolvedName).trim().slice(0, 100),
             ...(rawDns ? { dns_name: rawDns } : {}),
@@ -257,11 +242,21 @@ export async function POST(request) {
             bootstrap_token_hash: null,
             bootstrap_expires_at: null,
             updated_at: nowIso,
-          })
+        };
+        const runUpdate = (patch) => supabaseAdmin
+          .from('routers')
+          .update(patch)
           .eq('id', existing.id)
           .eq('owner_id', user.id)
           .select('*, locations(id, name, address, latitude, longitude)')
           .single();
+        let { data: updatedRouter, error: updateErr } = await runUpdate(
+          hardwareSerial ? { ...updateBase, hardware_serial: hardwareSerial } : updateBase
+        );
+        if (updateErr && hardwareSerial && /hardware_serial/i.test(String(updateErr.message || ''))) {
+          // Column not migrated yet: keep working (WireGuard-key matching only)
+          ({ data: updatedRouter, error: updateErr } = await runUpdate(updateBase));
+        }
 
         if (updateErr) {
           await removeRouterPeerFromVps(hub, {
@@ -346,9 +341,7 @@ export async function POST(request) {
         routerName,
       });
 
-      const { data: savedRouter, error: insertErr } = await supabaseAdmin
-        .from('routers')
-        .insert({
+      const insertBase = {
           owner_id: user.id,
           name: routerName,
           identity,
@@ -368,9 +361,18 @@ export async function POST(request) {
           wg_public_key: wgPublicKey,
           polling_secret: pollingSecret,
           onboarding_status: 'pending_apply',
-        })
+      };
+      const runInsert = (row) => supabaseAdmin
+        .from('routers')
+        .insert(row)
         .select('*, locations(id, name, address, latitude, longitude)')
         .single();
+      let { data: savedRouter, error: insertErr } = await runInsert(
+        hardwareSerial ? { ...insertBase, hardware_serial: hardwareSerial } : insertBase
+      );
+      if (insertErr && hardwareSerial && /hardware_serial/i.test(String(insertErr.message || ''))) {
+        ({ data: savedRouter, error: insertErr } = await runInsert(insertBase));
+      }
 
       if (insertErr) {
         await removeRouterPeerFromVps(hub, {
@@ -417,10 +419,6 @@ export async function POST(request) {
         return reply({ success: false, error: 'Router not found on your account.' }, 404);
       }
       bootstrapExisting = authz.router;
-    } else if (bootstrapRequestedName) {
-      bootstrapExisting = await findOwnedRouterToReconnect(user.id, {
-        routerName: bootstrapRequestedName,
-      });
     }
 
     if (bootstrapExisting) {
