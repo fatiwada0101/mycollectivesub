@@ -952,14 +952,14 @@ test('operator local Wi-Fi auto-setup registers VPS peer directly, rolls back on
                 ],
               };
             }
-            // Simulate RouterOS 7 Binary API 8728: /certificate/sign requires plural `numbers` with .id
+            // Simulate RouterOS 7 Binary API 8728: /certificate/sign signs in place (rejects `name=`)
             const batchResults = [];
             for (const cmd of payload.commands || []) {
-              if (cmd.path === '/certificate/add' && cmd.params?.name === 'mcs-api-tpl') {
-                simCerts = [{ '.id': '*C1', name: 'mcs-api-tpl', 'private-key': 'false', expired: 'false' }];
+              if (cmd.path === '/certificate/add' && cmd.params?.name === 'mcs-api-cert') {
+                simCerts = [{ '.id': '*C1', name: 'mcs-api-cert', 'private-key': 'false', expired: 'false' }];
                 batchResults.push([]);
-              } else if (cmd.path === '/certificate/sign' && cmd.params?.numbers === '*C1') {
-                simCerts = [{ '.id': '*C2', name: 'mcs-api-cert', 'private-key': 'true', flags: 'K', expired: 'false' }];
+              } else if (cmd.path === '/certificate/sign' && !cmd.params?.name && (cmd.params?.number === '*C1' || cmd.params?.numbers === '*C1')) {
+                simCerts = [{ '.id': '*C1', name: 'mcs-api-cert', 'private-key': 'true', flags: 'K', expired: 'false' }];
                 batchResults.push([]);
               } else if (cmd.path === '/certificate/print') {
                 batchResults.push([...simCerts]);
@@ -1002,8 +1002,9 @@ test('operator local Wi-Fi auto-setup registers VPS peer directly, rolls back on
     assert.equal(applyRes.autoSetupOk, true);
     assert.equal(executedBatches[0].port, 0);
     const allCmds = executedBatches.flatMap((b) => b.commands || []);
-    assert.ok(allCmds.some((c) => c.path === '/certificate/add' && c.params.name === 'mcs-api-tpl'));
-    assert.ok(allCmds.some((c) => c.path === '/certificate/sign' && c.params.numbers === '*C1' && c.params.name === 'mcs-api-cert'));
+    assert.ok(allCmds.some((c) => c.path === '/certificate/add' && c.params.name === 'mcs-api-cert'));
+    assert.ok(allCmds.some((c) => c.path === '/certificate/sign' && c.params.number === '*C1' && !c.params.name));
+    assert.ok(allCmds.every((c) => c.path !== '/certificate/sign' || !c.params.name), '/certificate/sign must never pass invalid name= param');
     const applyBatch = executedBatches.find((b) => (b.commands || []).some((c) => c.path === '/interface/wireguard/peers/add'));
     const wwwSslIdx = applyBatch.commands.findIndex((c) => c.path === '/ip/service/set');
     const wgPeerIdx = applyBatch.commands.findIndex((c) => c.path === '/interface/wireguard/peers/add');
@@ -1533,7 +1534,12 @@ test('reset-router onboarding deduplicates owned routers, starts offline until v
             }
             const out = [];
             for (const cmd of payload.commands || []) {
-              if (cmd.path === '/system/script/run' && cmd.params?.number === 'an-cert-repair') {
+              if (cmd.path === '/system/script/add' && cmd.params?.name === 'an-cert-repair') {
+                assert.match(String(cmd.params.policy || ''), /sensitive/, 'cert repair script must include sensitive policy');
+                assert.equal(cmd.params['dont-require-permissions'], 'yes');
+                out.push([]);
+              } else if (cmd.path === '/system/script/run' && cmd.params?.['.id'] === '*SCR9') {
+                // Binary API 8728 requires `.id` (not `number`) for /system/script/run
                 cliSigned = true;
                 out.push([]);
               } else if (cmd.path === '/system/script/remove' && cmd.params?.['.id'] === '*SCR9') {
@@ -1542,7 +1548,7 @@ test('reset-router onboarding deduplicates owned routers, starts offline until v
               } else if (cmd.path === '/certificate/print') {
                 out.push(cliSigned ? [{ '.id': '*C9', name: 'mcs-api-cert', 'private-key': 'true', expired: 'false' }] : []);
               } else if (cmd.path === '/system/script/print') {
-                out.push(cliSigned ? [{ '.id': '*SCR9', name: 'an-cert-repair' }] : []);
+                out.push([{ '.id': '*SCR9', name: 'an-cert-repair' }]);
               } else {
                 out.push([]);
               }
