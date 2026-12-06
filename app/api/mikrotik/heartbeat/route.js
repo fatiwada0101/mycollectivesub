@@ -89,11 +89,12 @@ async function handleHeartbeat(request) {
     ).trim();
 
     const now = new Date().toISOString();
+    // Do not falsely mark a direct HTTPS router online before its HTTPS API has been verified
+    const isUnverifiedDirect = router.connection_mode === 'direct' && router.onboarding_status === 'pending_apply';
     const updates = {
-      status: 'online',
+      ...(isUnverifiedDirect ? {} : { status: 'online' }),
       last_seen_at: now,
       updated_at: now,
-      ...(router.onboarding_status === 'pending_apply' ? { onboarding_status: 'active' } : {}),
     };
 
     let ipUpdated = false;

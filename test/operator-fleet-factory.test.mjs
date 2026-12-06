@@ -1,4 +1,4 @@
-﻿import { test } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
@@ -1002,7 +1002,10 @@ test('operator local Wi-Fi auto-setup registers VPS peer directly, rolls back on
     assert.equal(applyRes.autoSetupOk, true);
     assert.equal(executedBatches[0].port, 0);
     const allCmds = executedBatches.flatMap((b) => b.commands || []);
-    assert.ok(allCmds.some((c) => c.path === '/certificate/add' && c.params.name === 'mcs-api-cert'));
+    assert.ok(
+      allCmds.some((c) => c.path === '/certificate/add' && c.params.name === 'mcs-api-cert' && String(c.params['key-usage'] || '').includes('key-cert-sign')),
+      '/certificate/add must include key-cert-sign so RouterOS 7.19+ allows self-signing without an external CA'
+    );
     assert.ok(allCmds.some((c) => c.path === '/certificate/sign' && c.params.number === '*C1' && !c.params.name));
     assert.ok(allCmds.every((c) => c.path !== '/certificate/sign' || !c.params.name), '/certificate/sign must never pass invalid name= param');
     const applyBatch = executedBatches.find((b) => (b.commands || []).some((c) => c.path === '/interface/wireguard/peers/add'));
