@@ -1,6 +1,6 @@
 # African Network project index
 
-Verified from the local working tree on 2026-10-21 (Africa/Lagos).
+Source map refreshed on 2026-11-29 (Africa/Lagos) from Git revision `bc24f30`. The test and deployment notes below retain their original dates.
 
 Voucher expiry follow-up on 2026-10-22: first-login continuous validity is implemented and deployed, the database migration is applied, and overdue factory vouchers were repaired. See [Voucher Factory expiry](docs/voucher-factory-expiry.md) for the source map, policy, and live validation results. Earlier indexing-only observations below retain their original scope.
 
@@ -8,9 +8,9 @@ Voucher expiry follow-up on 2026-10-22: first-login continuous validity is imple
 
 African Network (also called Asuk Tech in older notes) is a Nigerian Wi-Fi hotspot platform: customers buy prepaid internet passes, maintain an NGN wallet, and connect through MikroTik captive portals. Operators manage plans, routers, vouchers, payments, and customer operations through a super-admin dashboard.
 
-The Git repository and runnable app are this `wifi-app/` directory. Its parent contains prototype assets, screenshots, project skills, and a second copy of the documentation. Run application commands from `wifi-app/`.
+The repository root contains the runnable web app and its npm lockfile. Run web application commands from the repository root. The Electron connector is a separate npm package under [`desktop/`](desktop/package.json).
 
-This index describes the current working tree, including pre-existing uncommitted edits. It is a navigation and onboarding reference, not certification of deployed functionality. No remote database, gateway, router, or deployment was contacted while indexing. Credential values are deliberately omitted.
+This index maps locally available source and documentation. Production behavior depends on the deployed revision, database migrations, and environment configuration.
 
 ## Stack and commands
 
@@ -22,7 +22,9 @@ This index describes the current working tree, including pre-existing uncommitte
 - Styling is custom CSS; PDF/export helpers use jsPDF, AutoTable, and xlsx. QR generation uses qrcode; validation uses Zod; admin authentication uses bcryptjs and jsonwebtoken.
 - Vercel deployment configuration is in `vercel.json`. PWA support uses `app/manifest.js`, `public/sw.js`, and `public/offline.html`.
 
-Commands: `npm install`, `npm run dev`, `npm run build`, `npm start`, `npm test`. No lint script is defined.
+- Use Node.js 22.19 or later for the locked dependencies. Run `npm ci` for the web app, `npm test` for its local checks, and `npm run dev` for local development. `npm run build` and `npm start` run the production build and server.
+- Run `npm run connector` from the root for the browser-based local router connector. For the Windows/macOS/Linux Electron wrapper, run `npm install --prefix desktop --no-package-lock`, then `npm start --prefix desktop`. See the [desktop package guide](desktop/README.md).
+- [The Android directory](mobile/README.md) contains a Capacitor plugin and integration instructions. The VPS provisioner is a separate Node process with no npm manifest. See the [VPS provisioner guide](vps-provisioner/README.md).
 
 Read [AGENTS.md](AGENTS.md) before application edits; it requires consulting the relevant installed Next.js guide under `node_modules/next/dist/docs/` before writing code.
 
@@ -33,12 +35,13 @@ Read [AGENTS.md](AGENTS.md) before application edits; it requires consulting the
 - [app/context/BrandingContext.js](app/context/BrandingContext.js): public runtime settings, branding, palette and theme persistence.
 - [app/context/LanguageContext.js](app/context/LanguageContext.js): English, Nigerian Pidgin, Yoruba, Hausa, and Igbo dictionaries.
 - [app/components/CheckoutModal.js](app/components/CheckoutModal.js): wallet purchase and gateway checkout, verification calls, voucher presentation.
-- [app/super-admin/page.js](app/super-admin/page.js): operator dashboard shell with 23 component files in `app/super-admin/components/`.
-- `app/api/`: 63 filesystem API routes; route-specific authorization, validation, and operations.
+- [app/super-admin/page.js](app/super-admin/page.js): operator dashboard shell with 26 component files in `app/super-admin/components/`.
+- [`app/api/`](app/api/) contains 78 filesystem API routes with route-specific authorization and validation.
 - [middleware.js](middleware.js): API-wide tiered rate limiting, conditional CSRF checking, correlation IDs and response headers.
 - [lib/supabase.js](lib/supabase.js): browser Supabase client. [lib/supabase-server.js](lib/supabase-server.js): lazy service-role client and wallet broadcasts.
 - [lib/mikrotik.js](lib/mikrotik.js): router settings, diagnostics, hotspot users/profiles, sessions, connection logs, queued tasks, walled garden, captive portal upload, reboot/restore operations.
 - [lib/roaming.js](lib/roaming.js): router resolution by identity/GPS/default, remaining-time helpers, cross-router handoff and session records.
+- [lib/zero-touch-onboarding.js](lib/zero-touch-onboarding.js) generates RouterOS bootstrap scripts. [lib/vps-hub.js](lib/vps-hub.js) allocates tunnel addresses and ports and registers WireGuard peers with the VPS provisioner. [lib/router-billing.js](lib/router-billing.js) evaluates router billing state and synchronizes expiry pause state.
 - [lib/scheduler.js](lib/scheduler.js): WAT-based pricing rules. [lib/sms.js](lib/sms.js): Termii delivery and Nigerian phone formatting.
 - [lib/reconciliation.js](lib/reconciliation.js): local transaction versus gateway reconciliation. [lib/paystack.js](lib/paystack.js): Paystack operations/signature helper.
 - [lib/tenant.js](lib/tenant.js): hostname-based tenant/branding resolution with a primary-tenant fallback.
@@ -56,6 +59,8 @@ Voucher Factory expiry and its repair are mapped in [docs/voucher-factory-expiry
 
 Wallet deduction is atomic at the RPC level; the complete purchase spans multiple database and router operations. The recent-purchase check is not a single atomic transaction across that whole flow.
 
+Guests use [`/api/guest-wallet`](app/api/guest-wallet/route.js) to fetch the balance for a guest token. [Guest top-up](app/api/guest-wallet/topup/route.js) verifies Flutterwave payments. [Guest purchase](app/api/guest-wallet/purchase/route.js) deducts funds through `adjust_guest_wallet_balance` before issuing a voucher through RouterOS or fallback stock. [lib/guest-vouchers.js](lib/guest-vouchers.js) manages the browser session, saved vouchers, and pending payment references.
+
 ### Gateway purchase and wallet funding
 
 Checkout callbacks call `/api/purchase/verify-payment`; wallet funding calls `/api/wallet/topup`. These routes load gateway configuration, verify with the selected gateway, and persist the resulting voucher or wallet credit. Flutterwave, Monnify, and Paystack webhook routes provide separate server-to-server processing. Reference checks and database constraints are used for duplicate prevention; live concurrency and callback/webhook races were not exercised during indexing.
@@ -63,6 +68,8 @@ Checkout callbacks call `/api/purchase/verify-payment`; wallet funding calls `/a
 ### Router access and roaming
 
 Direct mode calls RouterOS from the server. Polling mode queues work in `pending_router_tasks`; the router fetches tasks and reports completion at `/api/mikrotik/polling` using a shared secret. Admin polling setup/script/status routes support deployment and diagnosis. Roaming routes call `lib/roaming.js` to resolve target routers and move a voucher/session while tracking remaining entitlement.
+
+The [router onboarding route](app/api/super-admin/routers/onboard/route.js) and [bootstrap endpoint](app/api/onboarding/bootstrap/route.js) coordinate zero-touch setup. The [VPS provisioner](vps-provisioner/server.mjs) registers the router's WireGuard peer, and [the heartbeat route](app/api/mikrotik/heartbeat/route.js) records router status. The [local connector](router-connector/README.md) handles setup from a technician's device on the router's LAN. See the [zero-touch onboarding guide](docs/zero-touch-onboarding/README.md).
 
 ### Operator control
 
@@ -75,7 +82,7 @@ Direct mode calls RouterOS from the server. Polling mode queues work in `pending
 - CSRF: middleware compares `csrf_token` cookie with `X-CSRF-Token` on mutations only when that cookie exists; selected prefixes are exempt.
 - Rate limiting: [lib/rate-limit.js](lib/rate-limit.js) uses a process-local Map; state resets with the instance and is not globally shared.
 - Webhooks: provider-specific secrets/signature checks in each handler.
-- Cron: both cron handlers check a Bearer secret when `CRON_SECRET` is configured; absence skips that check.
+- Voucher-expiry and auto-renew cron routes check the Bearer secret when `CRON_SECRET` is configured. The router-health route also accepts an admin session.
 - Polling: secret in query/body, matched against `app_settings.polling_config`.
 - Browser queries rely on database RLS. The privileged server client requires explicit route authorization and ownership checks.
 
@@ -91,6 +98,9 @@ Versioned SQL is in [supabase/migrations](supabase/migrations); [scripts/schema.
 6. `20261003000001_monnify_payment_settlement.sql`: server-owned Monnify orders, atomic wallet settlement, voucher leases/fallback recovery, service-only privileges, and idempotent polling task keys. See [Monnify rollout notes](docs/monnify-integration.md); historical notes report it unapplied, but remote status was not rechecked during this indexing pass.
 7. `20261014000001_fix_voucher_expiry.sql`: replaces the expiry RPC to catch legacy vouchers without explicit expiry timestamps.
 8. `20261018000001_supabase_cron_voucher_expiry.sql`: replaces the expiry RPC again with duration/name-based wall-clock checks and attempts to install/schedule a ten-minute PostgreSQL cron sweep. Extension/scheduling failures become notices, so the migration file alone does not prove the job exists remotely.
+9. `20261021000001_factory_first_login_expiry.sql` updates the expiry RPC for first-login factory vouchers. `20261024000001_supabase_cron_router_health.sql` adds the database router-health sweep.
+10. `20261121000001_zero_touch_vps_hubs.sql` adds VPS hubs and router slot allocation. `20261121000003_scale_10k_vps_subnets.sql` updates the allocator for larger hub subnets.
+11. `20261121000002_guest_wallets.sql` adds guest balances and the adjustment RPC. `20261121000004_router_billing_enforcement.sql` adds router billing and expiry pause fields.
 
 Key RPCs: `handle_new_user`, `adjust_wallet_balance`, `claim_fallback_voucher`, `expire_outdated_vouchers`, `get_admin_stats`, `transfer_wallet_balance`, `settle_monnify_payment`, `claim_monnify_fallback`, `complete_monnify_voucher`.
 
@@ -106,7 +116,7 @@ Environment variable names referenced by source include:
 - Payments: `FLUTTERWAVE_PUBLIC_KEY`, `FLUTTERWAVE_SECRET_KEY`, `FLUTTERWAVE_WEBHOOK_SECRET`, `MONNIFY_API_KEY`, `MONNIFY_SECRET_KEY`, `MONNIFY_CLIENT_SECRET`, `NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY`, `PAYSTACK_SECRET_KEY`.
 - SMS: `TERMII_API_KEY`. Runtime code also reads `NODE_ENV` and sets `NODE_TLS_REJECT_UNAUTHORIZED` in router operations.
 
-Use `.env.example` as a starting point; runtime settings also come from the database. This list describes source references, not proof that values are configured locally or in production.
+For local data access, use [`.env.example`](.env.example) to set up `.env.local` with your project's Supabase URL, anon key, and server-side service role key. Runtime settings also come from the database.
 
 `next.config.mjs` defines security/CSP headers and aliases: `/signup` -> `/auth`, `/plans` -> `/packages`, `/passes` -> `/vouchers`, and `/api/mikrotik/test` -> `/api/mikrotik/test-connection`. `/admin` redirects to `/super-admin`.
 
@@ -114,11 +124,12 @@ Current Vercel cron expressions are `0 0 * * *` for voucher expiry and `30 0 * *
 
 ## Documentation and validation status
 
+- On 2026-11-29, `npm ci` installed the web application dependencies on Windows with Node.js 24.11.1. `npm test` passed all 31 project checks and 72 regression tests. The local run used test fixtures for external services.
 - On 2026-10-21, `npm test` passed all 31 master checks and all 22 Monnify regression tests. The run emitted module-type and missing-test-process `JWT_SECRET` warnings. No production build or live integration validation was performed during this indexing pass.
 - [docs/production-roadmap/PROGRESS.md](docs/production-roadmap/PROGRESS.md): feature tracker; its body marks all 31 features complete while its opening summary still says phase 4 is active.
 - [docs/multi-router-roaming/README.md](docs/multi-router-roaming/README.md): architecture, database, GPS, experience and implementation notes.
 - [README.md](README.md): setup guidance, but its Next.js 14 and authentication descriptions are outdated.
-- [public/openapi.json](public/openapi.json): currently describes 10 paths, considerably fewer than the 63 implemented route files. [app/docs/page.js](app/docs/page.js) is a custom searchable specification viewer.
+- [public/openapi.json](public/openapi.json) describes 10 paths. The route inventory below covers all 78 route files. [app/docs/page.js](app/docs/page.js) is a custom searchable specification viewer.
 - [test/run-all.js](test/run-all.js): `npm test` passed **31/31** on 2026-10-03. Many checks assert source/file presence or sample arithmetic; some exercise real helper functions. Passing does not verify live payments, applied remote migrations, router behavior, end-to-end flows, or full production readiness.
 - Test execution warned that the package omits module type and that `JWT_SECRET` was absent from the test process. No environment file was loaded by this test command.
 - During the subsequent Monnify fix task, `npm test` passed all 31 existing checks plus 22 Monnify regressions, and the production build passed. Monnify regression tests use actual settlement SQL in isolated PostgreSQL with mocked gateway/router boundaries. Configured Supabase was checked read-only: Monnify is disabled, credentials empty, and the settlement migration absent. See [rollout notes](docs/monnify-integration.md).
@@ -131,6 +142,7 @@ Current Vercel cron expressions are `0 0 * * *` for voucher expiry and `30 0 * *
 - `/auth` — [app/auth/page.js](app/auth/page.js)
 - `/auth/reset-password` — [app/auth/reset-password/page.js](app/auth/reset-password/page.js)
 - `/docs` — [app/docs/page.js](app/docs/page.js)
+- `/landing` — [app/landing/page.js](app/landing/page.js)
 - `/login` — [app/login/page.js](app/login/page.js)
 - `/packages` — [app/packages/page.js](app/packages/page.js)
 - `/` — [app/page.js](app/page.js)
@@ -148,13 +160,19 @@ Methods below are exported handlers found in source. Authorization and payload c
 
 - `GET /api/admin/stats` — [app/api/admin/stats/route.js](app/api/admin/stats/route.js)
 - `GET /api/cron/auto-renew` — [app/api/cron/auto-renew/route.js](app/api/cron/auto-renew/route.js)
-- `GET /api/cron/expire-vouchers` — [app/api/cron/expire-vouchers/route.js](app/api/cron/expire-vouchers/route.js)
+- `GET, POST /api/cron/expire-vouchers` — [app/api/cron/expire-vouchers/route.js](app/api/cron/expire-vouchers/route.js)
+- `GET /api/cron/router-health` — [app/api/cron/router-health/route.js](app/api/cron/router-health/route.js)
+- `GET /api/guest-wallet` — [app/api/guest-wallet/route.js](app/api/guest-wallet/route.js)
+- `POST /api/guest-wallet/purchase` — [app/api/guest-wallet/purchase/route.js](app/api/guest-wallet/purchase/route.js)
+- `POST /api/guest-wallet/topup` — [app/api/guest-wallet/topup/route.js](app/api/guest-wallet/topup/route.js)
 - `GET /api/mikrotik/active-sessions` — [app/api/mikrotik/active-sessions/route.js](app/api/mikrotik/active-sessions/route.js)
 - `POST /api/mikrotik/auto-setup` — [app/api/mikrotik/auto-setup/route.js](app/api/mikrotik/auto-setup/route.js)
 - `POST /api/mikrotik/create-voucher` — [app/api/mikrotik/create-voucher/route.js](app/api/mikrotik/create-voucher/route.js)
 - `GET, POST, DELETE /api/mikrotik/generate-vouchers` — [app/api/mikrotik/generate-vouchers/route.js](app/api/mikrotik/generate-vouchers/route.js)
+- `GET, POST /api/mikrotik/heartbeat` — [app/api/mikrotik/heartbeat/route.js](app/api/mikrotik/heartbeat/route.js)
 - `GET, PUT, PATCH, DELETE /api/mikrotik/hotspot-profiles` — [app/api/mikrotik/hotspot-profiles/route.js](app/api/mikrotik/hotspot-profiles/route.js)
 - `GET, DELETE, PATCH /api/mikrotik/hotspot-users` — [app/api/mikrotik/hotspot-users/route.js](app/api/mikrotik/hotspot-users/route.js)
+- `POST /api/mikrotik/kick-all-sessions` — [app/api/mikrotik/kick-all-sessions/route.js](app/api/mikrotik/kick-all-sessions/route.js)
 - `POST /api/mikrotik/kick-user` — [app/api/mikrotik/kick-user/route.js](app/api/mikrotik/kick-user/route.js)
 - `GET, POST /api/mikrotik/logs` — [app/api/mikrotik/logs/route.js](app/api/mikrotik/logs/route.js)
 - `GET, POST /api/mikrotik/polling` — [app/api/mikrotik/polling/route.js](app/api/mikrotik/polling/route.js)
@@ -172,8 +190,12 @@ Methods below are exported handlers found in source. Authorization and payload c
 - `GET, POST, DELETE /api/mikrotik/walled-garden` — [app/api/mikrotik/walled-garden/route.js](app/api/mikrotik/walled-garden/route.js)
 - `GET, PATCH, POST /api/notifications` — [app/api/notifications/route.js](app/api/notifications/route.js)
 - `POST, DELETE /api/notifications/subscribe` — [app/api/notifications/subscribe/route.js](app/api/notifications/subscribe/route.js)
+- `GET, POST /api/onboarding/bootstrap` — [app/api/onboarding/bootstrap/route.js](app/api/onboarding/bootstrap/route.js)
+- `GET, POST /api/onboarding/vps-installer` — [app/api/onboarding/vps-installer/route.js](app/api/onboarding/vps-installer/route.js)
+- `GET, POST /api/onboarding/vps-sync` — [app/api/onboarding/vps-sync/route.js](app/api/onboarding/vps-sync/route.js)
 - `POST /api/payments/monnify/initialize` — [app/api/payments/monnify/initialize/route.js](app/api/payments/monnify/initialize/route.js)
 - `POST /api/purchase` — [app/api/purchase/route.js](app/api/purchase/route.js)
+- `GET, POST /api/purchase/check-tx` — [app/api/purchase/check-tx/route.js](app/api/purchase/check-tx/route.js)
 - `POST /api/purchase/verify-payment` — [app/api/purchase/verify-payment/route.js](app/api/purchase/verify-payment/route.js)
 - `GET, POST /api/referrals` — [app/api/referrals/route.js](app/api/referrals/route.js)
 - `GET /api/reseller/commissions` — [app/api/reseller/commissions/route.js](app/api/reseller/commissions/route.js)
@@ -192,12 +214,17 @@ Methods below are exported handlers found in source. Authorization and payload c
 - `GET, POST, PUT, DELETE /api/super-admin/locations` — [app/api/super-admin/locations/route.js](app/api/super-admin/locations/route.js)
 - `GET, POST, DELETE /api/super-admin/plans` — [app/api/super-admin/plans/route.js](app/api/super-admin/plans/route.js)
 - `GET, PATCH /api/super-admin/resellers` — [app/api/super-admin/resellers/route.js](app/api/super-admin/resellers/route.js)
+- `GET, POST, PATCH /api/super-admin/router-billing` — [app/api/super-admin/router-billing/route.js](app/api/super-admin/router-billing/route.js)
 - `GET, POST, PUT, DELETE /api/super-admin/routers` — [app/api/super-admin/routers/route.js](app/api/super-admin/routers/route.js)
 - `GET /api/super-admin/routers/list` — [app/api/super-admin/routers/list/route.js](app/api/super-admin/routers/list/route.js): global admin router selector.
-- `GET /api/super-admin/users` — [app/api/super-admin/users/route.js](app/api/super-admin/users/route.js): combines profiles, auth emails, wallet balances, transaction totals, and voucher counts for customer search.
+- `POST /api/super-admin/routers/onboard` — [app/api/super-admin/routers/onboard/route.js](app/api/super-admin/routers/onboard/route.js)
+- `GET, POST /api/super-admin/users` — [app/api/super-admin/users/route.js](app/api/super-admin/users/route.js) supports customer search and admin wallet adjustments.
 - `GET /api/super-admin/schema` — [app/api/super-admin/schema/route.js](app/api/super-admin/schema/route.js)
 - `GET, POST /api/super-admin/settings` — [app/api/super-admin/settings/route.js](app/api/super-admin/settings/route.js)
 - `GET /api/super-admin/tenants` — [app/api/super-admin/tenants/route.js](app/api/super-admin/tenants/route.js)
+- `GET, POST, PUT, PATCH, DELETE /api/super-admin/vps-hubs` — [app/api/super-admin/vps-hubs/route.js](app/api/super-admin/vps-hubs/route.js)
+- `POST /api/super-admin/vps-hubs/bootstrap` — [app/api/super-admin/vps-hubs/bootstrap/route.js](app/api/super-admin/vps-hubs/bootstrap/route.js)
+- `POST /api/super-admin/vps-hubs/migrate` — [app/api/super-admin/vps-hubs/migrate/route.js](app/api/super-admin/vps-hubs/migrate/route.js)
 - `GET, POST, PATCH /api/support/tickets` — [app/api/support/tickets/route.js](app/api/support/tickets/route.js)
 - `GET, POST /api/tenant/config` — [app/api/tenant/config/route.js](app/api/tenant/config/route.js)
 - `POST /api/vouchers/auto-renew` — [app/api/vouchers/auto-renew/route.js](app/api/vouchers/auto-renew/route.js)

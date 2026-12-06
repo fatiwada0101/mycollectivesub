@@ -29,6 +29,7 @@ export async function GET(request) {
       use_ssl: r.use_ssl !== undefined ? r.use_ssl : true,
       dns_name: r.dns_name || null,
       connection_mode: r.connection_mode,
+      onboarding_status: r.onboarding_status,
       polling_secret: r.polling_secret || null,
       last_seen_at: r.last_seen_at,
       model: r.model,

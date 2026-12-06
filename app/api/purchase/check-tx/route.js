@@ -7,6 +7,7 @@ async function checkAndFulfillByTxRef(txRef) {
   if (!cleanRef || cleanRef.length > 200) {
     return { status: 'invalid', error: 'Invalid transaction reference' };
   }
+  if (/^AN-(?:OP|MKT)-/.test(cleanRef)) return { status: 'invalid', error: 'This payment belongs to a different checkout.' };
   if (cleanRef.startsWith('FLW_TOPUP_') || cleanRef.startsWith('FLW_GTOPUP_')) {
     return { status: 'invalid', error: 'Wallet top-up references cannot be claimed as direct voucher purchases.' };
   }

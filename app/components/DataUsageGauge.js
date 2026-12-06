@@ -54,8 +54,8 @@ export default function DataUsageGauge({
               fontWeight: 700,
               padding: '3px 8px',
               borderRadius: '999px',
-              background: '#EFF6FF',
-              color: '#035EC8',
+              background: '#E7F1E8',
+              color: '#0E533E',
             }}
           >
             {percentDataUsed}% used
@@ -67,8 +67,8 @@ export default function DataUsageGauge({
               fontWeight: 700,
               padding: '3px 8px',
               borderRadius: '999px',
-              background: '#EFF6FF',
-              color: '#035EC8',
+              background: '#E7F1E8',
+              color: '#0E533E',
             }}
           >
             ⚡ {t('unlimited')}
@@ -103,7 +103,7 @@ export default function DataUsageGauge({
               width: `${Math.min(100, Math.max(3, percentDataUsed))}%`,
               background: isDataLow
                 ? 'linear-gradient(90deg, #F59E0B 0%, #EF4444 100%)'
-                : 'linear-gradient(90deg, #062B66 0%, #0088FF 100%)',
+                : 'linear-gradient(90deg, #0B4533 0%, #176B50 100%)',
               borderRadius: '999px',
               transition: 'width 0.6s ease',
             }}
@@ -123,13 +123,13 @@ export default function DataUsageGauge({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--text-secondary, #6B7280)' }}>
-          <ArrowDownLeftIcon size={13} color="#0088FF" />
+          <ArrowDownLeftIcon size={13} color="#176B50" />
           <span>↓ Download:</span>
           <strong style={{ color: 'var(--text-primary, #121217)' }}>{downloadFormatted}</strong>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--text-secondary, #6B7280)' }}>
-          <ArrowUpRightIcon size={13} color="#035EC8" />
+          <ArrowUpRightIcon size={13} color="#0E533E" />
           <span>↑ Upload:</span>
           <strong style={{ color: 'var(--text-primary, #121217)' }}>{uploadFormatted}</strong>
         </div>

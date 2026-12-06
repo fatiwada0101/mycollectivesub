@@ -114,6 +114,9 @@ export async function POST(request) {
     }
 
     const authoritativeRef = String(flwTx.tx_ref || flwRef || '').trim();
+    if (/^AN-(?:OP|MKT)-/.test(authoritativeRef)) {
+      return NextResponse.json({ error: 'This payment belongs to a different checkout.' }, { status: 400 });
+    }
     const flwMetaType = String(flwTx.meta?.type || '').toLowerCase();
     const isGuestTopupTx =
       authoritativeRef.startsWith('FLW_GTOPUP_') || flwMetaType === 'guest_wallet_topup';

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">African Network</string>
+    <string name="title_activity_main">African Network</string>
+    <string name="package_name">ng.com.africannetwork.operator</string>
+    <string name="custom_url_scheme">ng.com.africannetwork.operator</string>
+</resources>

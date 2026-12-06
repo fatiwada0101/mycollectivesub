@@ -50,4 +50,13 @@ docs/vps-server-config.md
 
 .vercel
 
-.vercel
+# android / capacitor build artifacts
+mobile/node_modules/
+mobile/android/.gradle/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/local.properties
+*.apk
+
+# local design reference screenshots
+mikroticket app design screenshots/

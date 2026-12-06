@@ -1,0 +1,541 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { supabase } from '../../lib/supabase';
+import {
+  applyOperatorConfigOverWifi,
+  detectLocalWifiTransport,
+  probeRouterOverWifi,
+} from '../../lib/operator-local-wifi';
+import {
+  CheckIcon,
+  CpuIcon,
+  RefreshIcon,
+  ShieldIcon,
+  TicketIcon,
+  WifiIcon,
+} from '../components/Icons';
+import { haptic } from '../../lib/haptics';
+
+const COMMON_ROUTER_IPS = ['192.168.88.1', '192.168.0.1', '10.5.50.1'];
+
+export default function OperatorWifiAutoSetup({
+  locations = [],
+  targetRouter = null,
+  onClearTargetRouter = () => {},
+  onSwitchToOneLine = () => {},
+  onSuccess = async () => {},
+  onOpenVouchers = () => {},
+}) {
+  const [transport, setTransport] = useState({
+    available: false,
+    isNativeApp: false,
+    wifiConnected: false,
+    gatewayIp: '192.168.88.1',
+    detectedGateway: false,
+    reachablePorts: [],
+    transport: 'checking',
+    label: 'Checking Wi-Fi…',
+  });
+  const [checkingBridge, setCheckingBridge] = useState(true);
+  const ipEditedByUser = useRef(false);
+
+  const [form, setForm] = useState({
+    router_name: targetRouter?.name || '',
+    local_ip: '192.168.88.1',
+    local_username: 'admin',
+    local_password: '',
+    location_id: targetRouter?.location_id || '',
+    dns_name: targetRouter?.dns_name || 'hotspot.africannetwork.net',
+    dns_servers: '1.1.1.1,8.8.8.8',
+    setup_preset: 'existing',
+    enable_trial: false,
+  });
+  const [showExtra, setShowExtra] = useState(false);
+  const [showPcTip, setShowPcTip] = useState(false);
+
+  const [probing, setProbing] = useState(false);
+  const [detectedRouter, setDetectedRouter] = useState(null);
+  const [applying, setApplying] = useState(false);
+  const [steps, setSteps] = useState([]);
+  const [appliedResult, setAppliedResult] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (targetRouter) {
+      setForm((prev) => ({
+        ...prev,
+        router_name: targetRouter.name || prev.router_name,
+        location_id: targetRouter.location_id || prev.location_id,
+        dns_name: targetRouter.dns_name || prev.dns_name,
+      }));
+      setAppliedResult(null);
+      setSteps([]);
+      setError('');
+    }
+  }, [targetRouter]);
+
+  const checkBridge = useCallback(async () => {
+    setCheckingBridge(true);
+    try {
+      const info = await detectLocalWifiTransport();
+      setTransport(info);
+      if (info.detectedGateway && info.gatewayIp && !ipEditedByUser.current) {
+        setForm((prev) => ({ ...prev, local_ip: info.gatewayIp }));
+      }
+    } finally {
+      setCheckingBridge(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    checkBridge();
+    const retryTimer = setTimeout(checkBridge, 450);
+    const onResume = () => {
+      if (typeof document === 'undefined' || !document.hidden) checkBridge();
+    };
+    window.addEventListener('focus', onResume);
+    window.addEventListener('online', onResume);
+    document.addEventListener('visibilitychange', onResume);
+    return () => {
+      clearTimeout(retryTimer);
+      window.removeEventListener('focus', onResume);
+      window.removeEventListener('online', onResume);
+      document.removeEventListener('visibilitychange', onResume);
+    };
+  }, [checkBridge]);
+
+  async function handleProbeRouter() {
+    if (probing || applying) return;
+    haptic();
+    setProbing(true);
+    setError('');
+    setDetectedRouter(null);
+    try {
+      const info = await probeRouterOverWifi({
+        localIp: form.local_ip,
+        localUsername: form.local_username,
+        localPassword: form.local_password,
+      });
+      setDetectedRouter(info);
+      haptic('success');
+      if (!form.router_name.trim() && info.identity) {
+        setForm((prev) => ({ ...prev, router_name: info.identity }));
+      }
+    } catch (err) {
+      haptic('error');
+      setError(err.message || 'Could not reach MikroTik on local Wi-Fi.');
+    } finally {
+      setProbing(false);
+    }
+  }
+
+  async function handleApplyConfig(event) {
+    event.preventDefault();
+    if (applying) return;
+
+    haptic();
+    setApplying(true);
+    setError('');
+    setSteps([]);
+    setAppliedResult(null);
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        throw new Error('Sign in to your operator account first.');
+      }
+
+      const result = await applyOperatorConfigOverWifi({
+        localIp: form.local_ip,
+        localUsername: form.local_username || 'admin',
+        localPassword: form.local_password || '',
+        routerName: form.router_name.trim(),
+        routerId: targetRouter?.id || null,
+        locationId: form.location_id || null,
+        dnsName: form.dns_name.trim() || 'hotspot.africannetwork.net',
+        dnsServers: form.dns_servers.trim() || '1.1.1.1,8.8.8.8',
+        setupPreset: form.setup_preset,
+        enableTrial: Boolean(form.enable_trial),
+        alreadyConfigured: form.setup_preset === 'existing',
+        cloudUrl: window.location.origin,
+        authToken: session.access_token,
+        onStep: (ev) => {
+          setSteps((prev) => {
+            const idx = prev.findIndex((item) => item.step === ev.step);
+            if (idx >= 0) {
+              const copy = [...prev];
+              copy[idx] = ev;
+              return copy;
+            }
+            return [...prev, ev];
+          });
+        },
+      });
+
+      haptic('success');
+      setAppliedResult(result);
+      await onSuccess(result);
+    } catch (err) {
+      haptic('error');
+      setError(err.message || 'Could not connect router over Wi-Fi.');
+    } finally {
+      setApplying(false);
+    }
+  }
+
+  const isReady = transport.available;
+  const wifiConnected = transport.isNativeApp ? transport.wifiConnected : transport.available;
+  const hasOpenPort = Array.isArray(transport.reachablePorts) && transport.reachablePorts.length > 0;
+
+  return (
+    <div className="mt-stack">
+      {/* Compact Live Wi-Fi Status Strip */}
+      <div className={`mt-wifi-strip${isReady && wifiConnected ? ' mt-wifi-strip-ok' : ''}`}>
+        <div className="mt-wifi-strip-left">
+          <span className={`mt-status-dot ${checkingBridge ? 'mt-dot-waiting' : isReady && wifiConnected ? 'mt-dot-online' : 'mt-dot-waiting'}`} />
+          <div style={{ minWidth: 0 }}>
+            <strong className="mt-wifi-strip-title">
+              {checkingBridge
+                ? 'Checking MikroTik Wi-Fi…'
+                : transport.isNativeApp
+                  ? (wifiConnected
+                      ? `Wi-Fi Connected (${transport.gatewayIp})`
+                      : 'Join MikroTik Wi-Fi first')
+                  : isReady
+                    ? 'PC Wi-Fi Bridge Ready'
+                    : 'Wi-Fi Direct needs Android App or PC Bridge'}
+            </strong>
+            {!checkingBridge && (
+              <span className="mt-wifi-strip-sub">
+                {transport.isNativeApp
+                  ? (wifiConnected
+                      ? (hasOpenPort
+                          ? `Router port ${transport.reachablePorts[0]} reachable — ready to link to Cloud VPS.`
+                          : 'Keep Mobile Data on if router has no internet yet.')
+                      : 'Connect phone to the MikroTik Wi-Fi, keep Mobile Data on, then tap Refresh.')
+                  : isReady
+                    ? 'Connected to your laptop Wi-Fi bridge (127.0.0.1:4782).'
+                    : 'Use the Android App on your phone, or switch to 1-Line WinBox.'}
+              </span>
+            )}
+          </div>
+        </div>
+        <button
+          type="button"
+          className="mt-icon-btn"
+          title="Refresh Wi-Fi status"
+          aria-label="Refresh Wi-Fi status"
+          disabled={checkingBridge}
+          onClick={checkBridge}
+        >
+          <RefreshIcon size={16} />
+        </button>
+      </div>
+
+      {/* Browser-only fallback strip (NEVER shown inside Android App) */}
+      {!checkingBridge && !transport.available && !transport.isNativeApp && (
+        <div className="mt-browser-fallback">
+          <div className="an-actions" style={{ gap: 8 }}>
+            <button type="button" className="an-button an-button-primary" style={{ flex: 1 }} onClick={onSwitchToOneLine}>
+              Use 1-Line WinBox Setup
+            </button>
+            <button
+              type="button"
+              className="an-button an-button-secondary"
+              onClick={() => setShowPcTip((v) => !v)}
+            >
+              {showPcTip ? 'Hide PC guide' : 'Using a PC?'}
+            </button>
+          </div>
+          {showPcTip && (
+            <p style={{ margin: '10px 0 0', fontSize: '.8rem', color: 'var(--an-muted)', lineHeight: 1.5 }}>
+              Connect your laptop to the MikroTik Wi-Fi, run <code>npm run connector</code> (or <code>Launch-Router-Connector.bat</code>), then tap the refresh icon above.
+            </p>
+          )}
+        </div>
+      )}
+
+      {targetRouter && (
+        <div className="mt-target-banner">
+          <span>Reconnecting <strong>{targetRouter.name}</strong> to Cloud VPS</span>
+          <button
+            type="button"
+            className="an-text-link"
+            style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', fontSize: '.8rem' }}
+            onClick={onClearTargetRouter}
+          >
+            New router
+          </button>
+        </div>
+      )}
+
+      {error && <p role="alert" className="an-form-error">{error}</p>}
+
+      {appliedResult ? (
+        <div className="mt-success-card">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span className="mt-success-badge"><CheckIcon size={18} /></span>
+            <div>
+              <strong style={{ display: 'block', fontSize: '.98rem' }}>
+                {appliedResult.router?.name || 'Router'} is connected!
+              </strong>
+              <span style={{ fontSize: '.82rem', color: 'var(--an-muted)' }}>
+                {appliedResult.autoSetupOk
+                  ? 'Linked to Cloud VPS and verified online. You can generate vouchers now.'
+                  : 'Linked to Cloud VPS. Tunnel is finishing handshake — ready in a few seconds.'}
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="mt-cta-primary"
+            onClick={() => onOpenVouchers(appliedResult.router?.id)}
+          >
+            <TicketIcon size={17} /> Generate Vouchers Now
+          </button>
+
+          <button
+            type="button"
+            className="an-button an-button-secondary"
+            onClick={() => {
+              setAppliedResult(null);
+              setDetectedRouter(null);
+              setSteps([]);
+              onClearTargetRouter();
+              setForm((p) => ({ ...p, router_name: '', local_password: '' }));
+            }}
+          >
+            Connect Another Router
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={handleApplyConfig} className="mt-stack">
+          <div className="mt-field-grid">
+            <label>
+              Router Wi-Fi IP
+              <input
+                type="text"
+                inputMode="decimal"
+                value={form.local_ip}
+                onChange={(e) => {
+                  ipEditedByUser.current = true;
+                  setForm((p) => ({ ...p, local_ip: e.target.value }));
+                }}
+                placeholder="192.168.88.1"
+                required
+              />
+            </label>
+            <label>
+              Router Name <span className="an-optional">optional</span>
+              <input
+                type="text"
+                value={form.router_name}
+                onChange={(e) => setForm((p) => ({ ...p, router_name: e.target.value }))}
+                placeholder="Auto from router"
+                maxLength={100}
+              />
+            </label>
+          </div>
+
+          <div className="mt-ip-chips">
+            {COMMON_ROUTER_IPS.map((ip) => (
+              <button
+                key={ip}
+                type="button"
+                className={`mt-router-chip${form.local_ip === ip ? ' mt-chip-online' : ''}`}
+                style={{ border: '1px solid var(--an-border)', cursor: 'pointer' }}
+                onClick={() => {
+                  ipEditedByUser.current = true;
+                  setForm((p) => ({ ...p, local_ip: ip }));
+                }}
+              >
+                {ip}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-field-grid">
+            <label>
+              MikroTik Username
+              <input
+                type="text"
+                autoCapitalize="none"
+                autoCorrect="off"
+                value={form.local_username}
+                onChange={(e) => setForm((p) => ({ ...p, local_username: e.target.value }))}
+                placeholder="admin"
+                required
+              />
+            </label>
+            <label>
+              MikroTik Password
+              <input
+                type="password"
+                value={form.local_password}
+                onChange={(e) => setForm((p) => ({ ...p, local_password: e.target.value }))}
+                placeholder="Blank if default"
+              />
+            </label>
+          </div>
+
+          {detectedRouter && (
+            <div className="mt-detected-pill">
+              <span className="mt-router-chip mt-chip-online">
+                <CpuIcon size={12} /> {detectedRouter.model}
+              </span>
+              <span className="mt-router-chip">v{detectedRouter.version}</span>
+              <span className="mt-router-chip">{detectedRouter.identity}</span>
+              {!detectedRouter.ros_supported && (
+                <span className="mt-router-chip mt-chip-offline">Needs RouterOS 7.12+</span>
+              )}
+            </div>
+          )}
+
+          {/* Router Configuration Preset Selector */}
+          <div style={{ display: 'grid', gap: 6 }}>
+            <span style={{ fontSize: '.8rem', fontWeight: 750, color: 'var(--an-muted)' }}>
+              Configuration Preset
+            </span>
+            <div className="mt-radio-row" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))' }}>
+              <label className={`mt-radio-card${form.setup_preset === 'existing' ? ' mt-radio-card-active' : ''}`}>
+                <input
+                  type="radio"
+                  name="wifi_setup_preset"
+                  checked={form.setup_preset === 'existing'}
+                  onChange={() => setForm((p) => ({ ...p, setup_preset: 'existing' }))}
+                  style={{ width: 16, minHeight: 0 }}
+                />
+                <span>Keep Existing</span>
+              </label>
+              <label className={`mt-radio-card${form.setup_preset === 'quick_ticket' ? ' mt-radio-card-active' : ''}`}>
+                <input
+                  type="radio"
+                  name="wifi_setup_preset"
+                  checked={form.setup_preset === 'quick_ticket'}
+                  onChange={() => setForm((p) => ({ ...p, setup_preset: 'quick_ticket' }))}
+                  style={{ width: 16, minHeight: 0 }}
+                />
+                <span>Quick Ticket</span>
+              </label>
+              <label className={`mt-radio-card${form.setup_preset === 'african_network' ? ' mt-radio-card-active' : ''}`}>
+                <input
+                  type="radio"
+                  name="wifi_setup_preset"
+                  checked={form.setup_preset === 'african_network'}
+                  onChange={() => setForm((p) => ({ ...p, setup_preset: 'african_network' }))}
+                  style={{ width: 16, minHeight: 0 }}
+                />
+                <span>African Network</span>
+              </label>
+            </div>
+          </div>
+
+          <p className="mt-safe-hint">
+            <ShieldIcon size={15} />
+            <span>
+              {form.setup_preset === 'existing'
+                ? 'Keep Existing: your HotSpot, users, DNS & portal stay untouched — we only link to Cloud VPS so you can generate vouchers.'
+                : form.setup_preset === 'quick_ticket'
+                  ? 'Quick Ticket Preset (fresh/reset router): disables FastTrack, frees port 80, sets DNS, builds HotSpot & installs Clean PIN + User portal.'
+                  : 'African Network Preset (fresh/reset router): full HotSpot + DNS setup with branded African Network portal & Online Buy link.'}
+            </span>
+          </p>
+
+          {form.setup_preset !== 'existing' && (
+            <div className="mt-stack">
+              <div className="mt-field-grid">
+                <label>
+                  Hotspot Login DNS
+                  <input
+                    type="text"
+                    value={form.dns_name}
+                    onChange={(e) => setForm((p) => ({ ...p, dns_name: e.target.value }))}
+                    placeholder="hotspot.africannetwork.net"
+                  />
+                </label>
+                <label>
+                  Upstream DNS Servers
+                  <input
+                    type="text"
+                    value={form.dns_servers}
+                    onChange={(e) => setForm((p) => ({ ...p, dns_servers: e.target.value }))}
+                    placeholder="1.1.1.1,8.8.8.8"
+                  />
+                </label>
+              </div>
+              <label className="an-checkbox">
+                <input
+                  type="checkbox"
+                  checked={Boolean(form.enable_trial)}
+                  onChange={(e) => setForm((p) => ({ ...p, enable_trial: e.target.checked }))}
+                />
+                <span>Enable 30-minute Free Trial link on login portal</span>
+              </label>
+            </div>
+          )}
+
+          {locations.length > 0 && (
+            <div>
+              <button
+                type="button"
+                className="an-text-link"
+                style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', fontSize: '.8rem' }}
+                onClick={() => setShowExtra((v) => !v)}
+              >
+                {showExtra ? '▾ Hide Site / Location' : '▸ Assign Site / Location (optional)'}
+              </button>
+              {showExtra && (
+                <div style={{ marginTop: 10 }}>
+                  <label>
+                    Site / Location
+                    <select
+                      value={form.location_id}
+                      onChange={(e) => setForm((p) => ({ ...p, location_id: e.target.value }))}
+                    >
+                      <option value="">None</option>
+                      {locations.map((loc) => (
+                        <option key={loc.id} value={loc.id}>{loc.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              )}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            className="mt-cta-primary"
+            disabled={!isReady || applying}
+          >
+            {applying ? 'Connecting to Cloud VPS…' : targetRouter ? 'Reconnect to Cloud VPS' : 'Connect to Cloud VPS'}
+          </button>
+
+          {isReady && (
+            <button
+              type="button"
+              className="an-button an-button-secondary"
+              disabled={probing || applying}
+              onClick={handleProbeRouter}
+            >
+              <WifiIcon size={15} /> {probing ? 'Testing Wi-Fi…' : 'Test Router Wi-Fi First'}
+            </button>
+          )}
+
+          {steps.length > 0 && (
+            <div className="mt-progress-list">
+              {steps.map((s) => (
+                <div key={s.step} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  {s.status === 'done' ? <CheckIcon size={14} /> : <ShieldIcon size={14} />}
+                  <span>{s.detail}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </form>
+      )}
+    </div>
+  );
+}

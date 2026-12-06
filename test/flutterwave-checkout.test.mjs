@@ -270,8 +270,8 @@ test('guest voucher storage persists multiple passes across refresh and enables 
   assert.equal(dispatchedEvents, 3);
 });
 
-test('dashboard, vouchers, landing, and auth screens preserve guest persistence and Navy-Azure branding', async () => {
-  const homeSrc = await read('app/page.js');
+test('dashboard, vouchers, landing, and auth screens preserve guest persistence and African Network branding', async () => {
+  const homeSrc = await read('app/dashboard/page.js');
   assert.ok(homeSrc.includes('hasGuestOrVoucherSession'), 'Dashboard must preserve session when guest/voucher exists');
   assert.ok(homeSrc.includes("router.push('/vouchers')"), 'Dashboard My Passes button must open /vouchers directly');
 
@@ -288,9 +288,7 @@ test('dashboard, vouchers, landing, and auth screens preserve guest persistence 
   assert.ok(authSrc.includes('Continue as Guest — Open Dashboard'), 'Auth page must highlight Guest Dashboard button');
 
   for (const [name, src] of [['auth', authSrc], ['login', loginSrc], ['reset-password', resetSrc]]) {
-    for (const green of ['#34A853', '#1E8E3E', '#2D9249', '#16A34A', '#15803D', '#DCFCE7', '#BBF7D0', '#10B981']) {
-      assert.equal(src.includes(green), false, `${name} should not contain legacy green token ${green}`);
-    }
+    assert.ok(src.includes('#0E533E'), `${name} should use the African Network accent`);
   }
 });
 
@@ -1342,7 +1340,7 @@ test('Reliability: concurrent flutterwave-fulfill returns 409 without double-pro
   assert.equal(checkoutSrc.includes('[isOpen, plan, user, hasSufficientWallet]'), false, 'CheckoutModal reset effect must not depend on hasSufficientWallet');
   const walletSrc = await read('app/wallet/page.js');
   assert.equal(walletSrc.includes('[user, guestEmail, computeTxSummary]'), false, 'fetchGuestWalletData must not re-fire on every guestEmail keystroke');
-  const homeSrc = await read('app/page.js');
+  const homeSrc = await read('app/dashboard/page.js');
   assert.ok(homeSrc.includes('createPaymentHeaders()'), 'HomePage guest wallet sync must send CSRF headers');
   const statusSrc = await read('app/vouchers/status/page.js');
   assert.ok(statusSrc.includes('removePendingOrder(redirectTxRef)'), 'Status redirect handler must clear localStorage pending order');

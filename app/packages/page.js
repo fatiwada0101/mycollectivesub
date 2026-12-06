@@ -188,7 +188,7 @@ export default function PackagesPage() {
           className="circle-icon-btn"
           onClick={() => {
             enableGuestSession();
-            router.push('/');
+            router.push('/dashboard');
           }}
           aria-label="Back to home"
         >
@@ -204,8 +204,8 @@ export default function PackagesPage() {
 
       {savedVoucher && (
         <div style={{
-          background: '#EFF6FF',
-          border: '1.5px solid #BFDBFE',
+          background: '#E7F1E8',
+          border: '1.5px solid #D2E4D6',
           borderRadius: '18px',
           padding: '12px 16px',
           marginBottom: '16px',
@@ -216,10 +216,10 @@ export default function PackagesPage() {
           flexWrap: 'wrap',
         }}>
           <div>
-            <div style={{ fontSize: '11px', fontWeight: 800, color: '#035EC8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            <div style={{ fontSize: '11px', fontWeight: 800, color: '#0E533E', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
               Saved Pass Ready ({savedVoucher.plan})
             </div>
-            <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '17px', fontWeight: 900, color: '#062B66', letterSpacing: '1.5px' }}>
+            <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '17px', fontWeight: 900, color: '#0B4533', letterSpacing: '1.5px' }}>
               {savedVoucher.code}
             </div>
           </div>
@@ -235,7 +235,7 @@ export default function PackagesPage() {
               style={{
                 padding: '7px 12px',
                 borderRadius: '999px',
-                background: 'linear-gradient(135deg, #062B66 0%, #0088FF 100%)',
+                background: 'linear-gradient(135deg, #0B4533 0%, #176B50 100%)',
                 color: '#FFFFFF',
                 border: 'none',
                 fontSize: '11.5px',
@@ -252,8 +252,8 @@ export default function PackagesPage() {
                 padding: '7px 12px',
                 borderRadius: '999px',
                 background: '#FFFFFF',
-                color: '#035EC8',
-                border: '1px solid #BFDBFE',
+                color: '#0E533E',
+                border: '1px solid #D2E4D6',
                 fontSize: '11.5px',
                 fontWeight: 800,
                 cursor: 'pointer',
@@ -334,13 +334,13 @@ export default function PackagesPage() {
                 <div className="pass-card-top">
                   <div className="pass-badge-group">
                     <div className="pass-wifi-icon-badge">
-                      <WifiIcon size={20} color="#0088FF" />
+                      <WifiIcon size={20} color="#176B50" />
                     </div>
                     <span className={`pass-tag-pill ${plan.popular ? 'popular' : ''}`}>
                       {plan.duration}
                     </span>
                     {pricing.badge && (
-                      <span className="pass-tag-pill" style={{ background: '#E6F2FF', color: '#035EC8', border: '1px solid #BFDBFE' }}>
+                      <span className="pass-tag-pill" style={{ background: '#E7F1E8', color: '#0E533E', border: '1px solid #D2E4D6' }}>
                         {pricing.badge}
                       </span>
                     )}
@@ -351,7 +351,7 @@ export default function PackagesPage() {
                       <span style={{ fontSize: '11px', textDecoration: 'line-through', color: 'var(--text-muted)' }}>
                         {formatPrice(pricing.originalPrice)}
                       </span>
-                      <div className="pass-price-large" style={{ color: '#035EC8' }}>
+                      <div className="pass-price-large" style={{ color: '#0E533E' }}>
                         {formatPrice(pricing.price)}
                       </div>
                     </div>
@@ -369,7 +369,7 @@ export default function PackagesPage() {
 
                 <div className="pass-card-bottom">
                   <div className="pass-instant-tag">
-                    <CheckIcon size={14} color="#0088FF" />
+                    <CheckIcon size={14} color="#176B50" />
                     <span>Instant MikroTik Pin</span>
                   </div>
 

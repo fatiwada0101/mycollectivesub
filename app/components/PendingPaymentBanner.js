@@ -168,15 +168,15 @@ export default function PendingPaymentBanner({ showManualRecovery = false, onVou
       {/* Celebratory Recovered Voucher Banner */}
       {recoveredVoucher && (
         <div style={{
-          background: 'linear-gradient(135deg, #062B66 0%, #035EC8 100%)',
+          background: 'linear-gradient(135deg, #0B4533 0%, #0E533E 100%)',
           color: '#FFFFFF',
           borderRadius: '18px',
           padding: '16px',
-          boxShadow: '0 8px 24px rgba(0, 136, 255, 0.28)',
+          boxShadow: '0 8px 24px rgba(23, 107, 80, 0.28)',
           border: '1.5px solid #38BDF8',
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
-            <span style={{ fontSize: '12px', fontWeight: 800, color: '#BAE6FD', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            <span style={{ fontSize: '12px', fontWeight: 800, color: '#D2E4D6', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
               🎉 Payment Confirmed — Wi-Fi Pass Ready!
             </span>
             <button
@@ -206,7 +206,7 @@ export default function PendingPaymentBanner({ showManualRecovery = false, onVou
                   padding: '8px 14px',
                   borderRadius: '999px',
                   background: '#FFFFFF',
-                  color: '#062B66',
+                  color: '#0B4533',
                   border: 'none',
                   fontSize: '12px',
                   fontWeight: 800,
@@ -268,7 +268,7 @@ export default function PendingPaymentBanner({ showManualRecovery = false, onVou
               style={{
                 padding: '7px 12px',
                 borderRadius: '999px',
-                background: 'linear-gradient(135deg, #062B66 0%, #0088FF 100%)',
+                background: 'linear-gradient(135deg, #0B4533 0%, #176B50 100%)',
                 color: '#FFFFFF',
                 border: 'none',
                 fontSize: '11.5px',
@@ -322,9 +322,9 @@ export default function PendingPaymentBanner({ showManualRecovery = false, onVou
               style={{
                 padding: '6px 12px',
                 borderRadius: '999px',
-                background: '#EFF6FF',
-                color: '#035EC8',
-                border: '1px solid #BFDBFE',
+                background: '#E7F1E8',
+                color: '#0E533E',
+                border: '1px solid #D2E4D6',
                 fontSize: '11.5px',
                 fontWeight: 800,
                 cursor: 'pointer',
@@ -359,7 +359,7 @@ export default function PendingPaymentBanner({ showManualRecovery = false, onVou
                   style={{
                     padding: '9px 16px',
                     borderRadius: '12px',
-                    background: 'linear-gradient(135deg, #062B66 0%, #0088FF 100%)',
+                    background: 'linear-gradient(135deg, #0B4533 0%, #176B50 100%)',
                     color: '#FFFFFF',
                     border: 'none',
                     fontSize: '12.5px',

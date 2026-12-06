@@ -46,6 +46,11 @@ export async function GET(request) {
       : '';
 
     const preserveExisting = searchParams.get('preserve') !== '0';
+    const rawPreset = String(searchParams.get('preset') || '').trim();
+    const setupPreset = ['existing', 'quick_ticket', 'african_network'].includes(rawPreset)
+      ? rawPreset
+      : (preserveExisting ? 'existing' : 'quick_ticket');
+    const dnsServers = String(searchParams.get('dns') || '1.1.1.1,8.8.8.8').trim();
 
     const rsc = generateZeroTouchRouterScript({
       routerName: router.name,
@@ -57,7 +62,9 @@ export async function GET(request) {
       vpsWgSubnet: hub?.wg_subnet || '10.100.0.0/16',
       tunnelIp: router.wg_tunnel_ip || '',
       dnsName: router.dns_name || 'hotspot.mycollectivesub.net',
-      preserveExistingConfig: preserveExisting,
+      dnsServers,
+      setupPreset,
+      preserveExistingConfig: preserveExisting && setupPreset === 'existing',
       allowDeferredVps: isDeferredVps,
       callbackUrl,
       bootstrapToken: token,
@@ -114,15 +121,17 @@ export async function POST(request) {
     const isDeferredVps = !hub;
 
     // Atomically consume single-use token (optimistic lock prevents concurrent double-registration)
+    const nowIso = new Date().toISOString();
     const { data: claimedRows, error: claimErr } = await supabaseAdmin
       .from('routers')
       .update({
         wg_public_key: wgPublicKey,
         onboarding_status: isDeferredVps ? 'awaiting_vps' : 'active',
         status: isDeferredVps ? 'offline' : 'online',
+        ...(isDeferredVps ? {} : { last_seen_at: nowIso }),
         bootstrap_token_hash: null,
         bootstrap_expires_at: null,
-        updated_at: new Date().toISOString(),
+        updated_at: nowIso,
       })
       .eq('id', router.id)
       .eq('bootstrap_token_hash', tokenHash)

@@ -26,14 +26,22 @@ export async function onboardFromAndroidWifi({
   localUsername = 'admin',
   localPassword = '',
   routerName,
+  routerId = null,
   cloudUrl,
-  adminToken,
+  adminToken = '',
+  authToken = '',
+  scope = 'super_admin',
   vpsHubId = null,
   locationId = null,
   dnsName = 'hotspot.mycollectivesub.net',
 }) {
   const plugin = getNativePlugin();
   const cleanCloud = String(cloudUrl || '').trim().replace(/\/+$/, '');
+  const token = String(authToken || adminToken || '').trim();
+  const isOperator = scope === 'operator';
+  const onboardUrl = isOperator
+    ? `${cleanCloud}/api/operators/routers/onboard`
+    : `${cleanCloud}/api/super-admin/routers/onboard`;
 
   // Phase A: Probe local router, set NTP, create wg-vps and extract public key
   const probe = await plugin.executeBatch({
@@ -69,11 +77,12 @@ export async function onboardFromAndroidWifi({
   if (!wgPubKey) throw new Error('Could not read WireGuard public key from router');
 
   // Phase B: Auto-register router + WireGuard peer on Cloud & VPS Hub (ZERO SSH!)
-  const cloudRes = await fetch(`${cleanCloud}/api/super-admin/routers/onboard`, {
+  const cloudRes = await fetch(onboardUrl, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({
       mode: 'local_connector',
+      ...(routerId ? { router_id: routerId } : {}),
       router_name: routerName,
       identity: routerName,
       location_id: locationId,
@@ -86,6 +95,7 @@ export async function onboardFromAndroidWifi({
   if (!cloudRes.ok || !cloudData.success) throw new Error(cloudData.error || 'Cloud registration failed');
 
   const { vps, credentials, router } = cloudData;
+  const pollingSecret = cloudData.polling_secret || router?.polling_secret || '';
 
   // Phase C: Inspect existing router config so all writes are 100% idempotent & preserve existing setup
   const state = await plugin.executeBatch({
@@ -135,16 +145,31 @@ export async function onboardFromAndroidWifi({
     applyCommands.push({ path: '/user/add', params: { name: credentials.username, password: credentials.password, group: 'full', comment: 'MyCollectiveSub Cloud API' } });
   }
 
-  // 2. Self-signed TLS cert & HTTPS REST (:443)
-  if (!certs.some((c) => c.name === 'mcs-api-cert')) {
-    applyCommands.push(
-      { path: '/certificate/add', params: { name: 'mcs-api-cert', 'common-name': 'mycollectivesub-router', 'key-size': '2048', 'days-valid': '3650', 'key-usage': 'tls-server' } },
-      { path: '/certificate/sign', params: { number: 'mcs-api-cert' } }
-    );
-  }
+  // 2. Self-signed TLS cert & HTTPS REST (:443) — clears stale address ACL and verifies private-key
   const wwwSsl = services.find((s) => s.name === 'www-ssl');
+  const isValidCert = (c) =>
+    c &&
+    (c['private-key'] === 'true' || c['private-key'] === true || String(c.flags || '').includes('K')) &&
+    c.expired !== 'true' &&
+    c.expired !== true;
+  const curCert = wwwSsl?.certificate && wwwSsl.certificate !== 'none' ? wwwSsl.certificate : '';
+  let chosenCert = curCert && isValidCert(certs.find((c) => c.name === curCert)) ? curCert : '';
+  if (!chosenCert) {
+    if (isValidCert(certs.find((c) => c.name === 'mcs-api-cert'))) {
+      chosenCert = 'mcs-api-cert';
+    } else {
+      for (const stale of certs.filter((c) => c.name === 'mcs-api-cert' || c.name === 'mcs-api-tpl')) {
+        if (stale['.id']) applyCommands.push({ path: '/certificate/remove', params: { '.id': stale['.id'] } });
+      }
+      applyCommands.push(
+        { path: '/certificate/add', params: { name: 'mcs-api-tpl', 'common-name': 'mycollectivesub-router', 'key-size': '2048', 'days-valid': '1095', 'key-usage': 'digital-signature,key-encipherment,tls-server' } },
+        { path: '/certificate/sign', params: { number: 'mcs-api-tpl', name: 'mcs-api-cert' } }
+      );
+      chosenCert = 'mcs-api-cert';
+    }
+  }
   if (wwwSsl?.['.id']) {
-    applyCommands.push({ path: '/ip/service/set', params: { '.id': wwwSsl['.id'], certificate: 'mcs-api-cert', port: '443', disabled: 'no' } });
+    applyCommands.push({ path: '/ip/service/set', params: { '.id': wwwSsl['.id'], certificate: chosenCert, port: '443', address: '', disabled: 'no' } });
   }
 
   // 3. WireGuard tunnel IP, peer & firewall rule (idempotent replace)
@@ -173,10 +198,10 @@ export async function onboardFromAndroidWifi({
   });
 
   if (!fwRules.some((r) => r.comment === 'MCS Allow WG API')) {
-    applyCommands.push({
-      path: '/ip/firewall/filter/add',
-      params: { chain: 'input', 'in-interface': 'wg-vps', protocol: 'tcp', 'dst-port': '443', action: 'accept', 'place-before': '0', comment: 'MCS Allow WG API' },
-    });
+    const firstFwId = fwRules.find((r) => r['.id'])?.['.id'];
+    const fwParams = { chain: 'input', 'in-interface': 'wg-vps', protocol: 'tcp', 'dst-port': '443', action: 'accept', comment: 'MCS Allow WG API' };
+    if (firstFwId) fwParams['place-before'] = firstFwId;
+    applyCommands.push({ path: '/ip/firewall/filter/add', params: fwParams });
   }
 
   // 4. 10-second strict wall-clock expiry sweep script & scheduler (upsert)
@@ -195,18 +220,20 @@ export async function onboardFromAndroidWifi({
   }
 
   // 5. 60-second self-healing VPS failover watchdog (upsert)
-  if (router?.polling_secret) {
+  if (pollingSecret) {
     const syncUrl = `${cleanCloud}/api/onboarding/vps-sync`;
-    const sec = router.polling_secret;
-    const watchdogSource = `:if ([/ping ${hubGw} count=2] = 0) do={ :do { /interface wireguard disable [find where name="wg-vps"]; :delay 2s; /interface wireguard enable [find where name="wg-vps"] } on-error={}; :do { :local wgK [/interface wireguard get [find where name="wg-vps"] public-key]; /tool fetch url="${syncUrl}" http-method=post http-header-field="Content-Type: application/json" http-data=("{\\"secret\\":\\"${sec}\\",\\"wg_public_key\\":\\"" . $wgK . "\\"}") mode=https check-certificate=no keep-result=no } on-error={}; :do { /tool fetch url="${syncUrl}?secret=${sec}" dst-path="mcs-vps-sync.rsc" mode=https check-certificate=no; /import mcs-vps-sync.rsc; /file remove mcs-vps-sync.rsc } on-error={} }`;
+    const heartbeatUrl = `${cleanCloud}/api/mikrotik/heartbeat?secret=${encodeURIComponent(pollingSecret)}&preserve_ip=1`;
+    const sec = pollingSecret;
+    const wdPolicy = 'ftp,read,write,policy,test,sensitive';
+    const watchdogSource = `:if (([:len [/interface wireguard peers find where interface="wg-vps"]] = 0) || ([/ping ${hubGw} count=2] = 0)) do={ :do { /interface wireguard disable [find where name="wg-vps"]; :delay 2s; /interface wireguard enable [find where name="wg-vps"] } on-error={}; :do { :local wgK [/interface wireguard get [:pick [/interface wireguard find where name="wg-vps"] 0] public-key]; /tool fetch url="${syncUrl}" http-method=post http-header-field="Content-Type: application/json" http-data=("{\\"secret\\":\\"${sec}\\",\\"wg_public_key\\":\\"" . $wgK . "\\"}") mode=https check-certificate=no keep-result=no } on-error={}; :do { /tool fetch url="${syncUrl}?secret=${sec}" dst-path="mcs-vps-sync.rsc" mode=https check-certificate=no; :delay 1s; /import mcs-vps-sync.rsc; :do { /file remove "mcs-vps-sync.rsc" } on-error={} } on-error={} } else={ :do { /tool fetch url="${heartbeatUrl}" mode=https check-certificate=no keep-result=no } on-error={} }`;
     const existingWd = sysScripts.find((s) => s.name === 'an-watchdog-script');
     if (existingWd?.['.id']) {
-      applyCommands.push({ path: '/system/script/set', params: { '.id': existingWd['.id'], source: watchdogSource, policy: 'read,write,test' } });
+      applyCommands.push({ path: '/system/script/set', params: { '.id': existingWd['.id'], source: watchdogSource, policy: wdPolicy } });
     } else {
-      applyCommands.push({ path: '/system/script/add', params: { name: 'an-watchdog-script', source: watchdogSource, policy: 'read,write,test' } });
+      applyCommands.push({ path: '/system/script/add', params: { name: 'an-watchdog-script', source: watchdogSource, policy: wdPolicy } });
     }
     const existingWdSched = sysScheds.find((s) => s.name === 'an-power-watchdog');
-    const wdSchedParams = { 'start-time': 'startup', interval: '60s', 'on-event': '/system script run an-watchdog-script', policy: 'read,write,test', disabled: 'no' };
+    const wdSchedParams = { 'start-time': 'startup', interval: '60s', 'on-event': '/system script run an-watchdog-script', policy: wdPolicy, disabled: 'no' };
     if (existingWdSched?.['.id']) {
       applyCommands.push({ path: '/system/scheduler/set', params: { '.id': existingWdSched['.id'], ...wdSchedParams } });
     } else {

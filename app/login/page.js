@@ -3,6 +3,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useBranding } from '../context/BrandingContext';
+import { WifiIcon } from '../components/Icons';
 
 /**
  * /login — Captive Portal Login Page
@@ -276,13 +277,13 @@ function CaptiveLoginPage() {
           ) : (
             <div style={{
               width: 64, height: 64, borderRadius: '22px',
-              background: 'linear-gradient(135deg, #062B66 0%, #0088FF 100%)',
+              background: 'linear-gradient(135deg, #0B4533 0%, #176B50 100%)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               margin: '0 auto 16px', fontSize: 28,
-              boxShadow: '0 10px 28px rgba(0, 136, 255, 0.42)',
+              boxShadow: '0 10px 28px rgba(23, 107, 80, 0.42)',
               border: '1px solid rgba(255, 255, 255, 0.25)',
             }}>
-              📶
+              <WifiIcon size={28} color="#FFFFFF" />
             </div>
           )}
           <h1 style={{
@@ -301,16 +302,16 @@ function CaptiveLoginPage() {
           <div style={{ textAlign: 'center', padding: '24px 0' }}>
             <div style={{
               width: 68, height: 68, borderRadius: '50%',
-              background: '#EFF6FF',
-              border: '2px solid #0088FF',
+              background: '#E7F1E8',
+              border: '2px solid #176B50',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               margin: '0 auto 16px', fontSize: 30,
-              color: '#035EC8',
-              boxShadow: '0 0 24px rgba(0, 136, 255, 0.28)',
+              color: '#0E533E',
+              boxShadow: '0 0 24px rgba(23, 107, 80, 0.28)',
             }}>
               ✓
             </div>
-            <h2 style={{ color: '#035EC8', fontSize: '20px', fontWeight: 800, margin: '0 0 6px' }}>
+            <h2 style={{ color: '#0E533E', fontSize: '20px', fontWeight: 800, margin: '0 0 6px' }}>
               Connected & Authenticated!
             </h2>
             <p style={{ color: '#64748B', fontSize: '13px', margin: '0 0 16px' }}>
@@ -319,11 +320,11 @@ function CaptiveLoginPage() {
             <div style={{
               display: 'inline-flex', alignItems: 'center', gap: 8,
               padding: '6px 16px', borderRadius: 999,
-              background: '#EFF6FF', color: '#035EC8',
+              background: '#E7F1E8', color: '#0E533E',
               fontSize: '12px', fontWeight: 700,
-              border: '1px solid #BFDBFE',
+              border: '1px solid #D2E4D6',
             }}>
-              <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: '#0088FF' }} />
+              <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: '#176B50' }} />
               Active Hotspot Session
             </div>
           </div>
@@ -332,32 +333,33 @@ function CaptiveLoginPage() {
             <div style={{
               width: 56, height: 56, borderRadius: '50%',
               border: '3px solid #E2E8F0',
-              borderTop: '3px solid #0088FF',
+              borderTop: '3px solid #176B50',
               margin: '0 auto 16px',
               animation: 'spin 1s linear infinite',
             }} />
-            <h2 style={{ color: '#062B66', fontSize: '18px', fontWeight: 700, margin: '0 0 6px' }}>
+            <h2 style={{ color: '#0B4533', fontSize: '18px', fontWeight: 700, margin: '0 0 6px' }}>
               Auto-Authenticating...
             </h2>
             <p style={{ color: '#64748B', fontSize: '13px', margin: '0 0 12px' }}>
-              Logging in with voucher code <strong style={{ color: '#035EC8', fontFamily: 'monospace' }}>{code}</strong>
+              Logging in with voucher code <strong style={{ color: '#0E533E', fontFamily: 'monospace' }}>{code}</strong>
             </p>
             <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
           </div>
         ) : (
           <form onSubmit={handleLogin}>
             <div style={{ marginBottom: 20 }}>
-              <label style={{
+              <label htmlFor="voucher-login-code" style={{
                 display: 'block', color: '#475569', fontSize: '11.5px',
                 fontWeight: 800, marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.8px',
               }}>
                 Voucher Code
               </label>
               <input
+                id="voucher-login-code"
                 type="text"
                 value={code}
                 onChange={e => setCode(e.target.value.toUpperCase())}
-                placeholder="MYCOLLECTIVESUB-XXXX"
+                placeholder="e.g. AN-8492-XK"
                 autoFocus
                 autoComplete="off"
                 style={{
@@ -369,8 +371,8 @@ function CaptiveLoginPage() {
                   boxSizing: 'border-box',
                 }}
                 onFocus={e => {
-                  e.target.style.borderColor = '#0088FF';
-                  e.target.style.boxShadow = '0 0 0 4px rgba(0, 136, 255, 0.15)';
+                  e.target.style.borderColor = '#176B50';
+                  e.target.style.boxShadow = '0 0 0 4px rgba(23, 107, 80, 0.15)';
                 }}
                 onBlur={e => {
                   e.target.style.borderColor = '#CBD5E1';
@@ -395,10 +397,10 @@ function CaptiveLoginPage() {
               disabled={loading || !code.trim()}
               style={{
                 width: '100%', padding: '16px', fontSize: '15px', fontWeight: 800,
-                background: loading ? '#94A3B8' : 'linear-gradient(135deg, #062B66 0%, #0088FF 100%)',
+                background: loading ? '#94A3B8' : 'linear-gradient(135deg, #0B4533 0%, #176B50 100%)',
                 color: '#FFFFFF', border: 'none', borderRadius: 14, cursor: loading ? 'wait' : 'pointer',
                 letterSpacing: '0.3px',
-                boxShadow: loading ? 'none' : '0 4px 14px rgba(0, 136, 255, 0.35)',
+                boxShadow: loading ? 'none' : '0 4px 14px rgba(23, 107, 80, 0.35)',
                 transition: 'all 0.2s ease',
               }}
             >
@@ -419,10 +421,10 @@ function CaptiveLoginPage() {
             href={buyPackageUrl}
             style={{
               display: 'inline-flex', alignItems: 'center', gap: 6,
-              color: '#035EC8', fontSize: '13.5px', fontWeight: 800,
+              color: '#0E533E', fontSize: '13.5px', fontWeight: 800,
               textDecoration: 'none', padding: '10px 18px',
-              background: '#EFF6FF', borderRadius: 12,
-              border: '1px solid #BFDBFE',
+              background: '#E7F1E8', borderRadius: 12,
+              border: '1px solid #D2E4D6',
               transition: 'all 0.2s ease',
             }}
           >

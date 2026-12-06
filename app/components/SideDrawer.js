@@ -20,8 +20,10 @@ import {
 } from './Icons';
 
 const navLinks = [
-  { id: 'home', label: 'Home Dashboard', icon: HomeIcon, path: '/' },
-  { id: 'landing', label: 'About & Hotspot Zones', icon: ArrowUpRightIcon, path: '/landing' },
+  { id: 'home', label: 'Home Dashboard', icon: HomeIcon, path: '/dashboard' },
+  { id: 'landing', label: 'About African Network', icon: ArrowUpRightIcon, path: '/landing' },
+  { id: 'market', label: 'Public Voucher Market', icon: WifiIcon, path: '/market' },
+  { id: 'operators', label: 'Operator Dashboard (Routers & Vouchers)', icon: ArrowUpRightIcon, path: '/operators/dashboard' },
   { id: 'packages', label: 'Wi-Fi Passes', icon: WifiIcon, path: '/packages' },
   { id: 'vouchers', label: 'My Saved Passes', icon: WifiIcon, path: '/vouchers' },
   { id: 'status', label: 'Active Pass Timer', icon: WifiIcon, path: '/vouchers/status' },
@@ -40,7 +42,7 @@ export default function SideDrawer({ isOpen, onClose }) {
   const [showSupport, setShowSupport] = useState(false);
 
   const handleNavigate = (path, requiresAuth) => {
-    if (path === '/') enableGuestSession();
+    if (path === '/dashboard') enableGuestSession();
     if (requiresAuth && !user) {
       router.push('/auth');
     } else {
@@ -126,15 +128,15 @@ export default function SideDrawer({ isOpen, onClose }) {
               width: '32px',
               height: '32px',
               borderRadius: '10px',
-              background: 'linear-gradient(135deg, #062B66 0%, #0088FF 100%)',
+              background: 'linear-gradient(135deg, #0B4533 0%, #176B50 100%)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              boxShadow: '0 4px 12px rgba(0, 136, 255, 0.35)',
+              boxShadow: '0 4px 12px rgba(23, 107, 80, 0.35)',
             }}>
               <WifiIcon size={17} color="#FFFFFF" />
             </div>
-            <span>{appName || 'My Collective Sub'}</span>
+            <span>{appName || 'African Network'}</span>
           </div>
 
           <button
@@ -158,10 +160,10 @@ export default function SideDrawer({ isOpen, onClose }) {
 
         {/* User Identity Card */}
         <div style={{
-          background: 'linear-gradient(135deg, rgba(0, 136, 255, 0.08) 0%, rgba(6, 43, 102, 0.02) 100%)',
+          background: 'linear-gradient(135deg, rgba(23, 107, 80, 0.08) 0%, rgba(11, 69, 51, 0.02) 100%)',
           borderRadius: '20px',
           padding: '16px',
-          border: '1.5px solid #BFDBFE',
+          border: '1.5px solid #D2E4D6',
           marginBottom: '20px',
           boxShadow: '0 4px 16px rgba(0,0,0,0.02)',
         }}>
@@ -170,14 +172,14 @@ export default function SideDrawer({ isOpen, onClose }) {
               width: '46px',
               height: '46px',
               borderRadius: '50%',
-              background: 'linear-gradient(135deg, #062B66 0%, #0088FF 100%)',
+              background: 'linear-gradient(135deg, #0B4533 0%, #176B50 100%)',
               color: '#FFFFFF',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               fontSize: '18px',
               fontWeight: 800,
-              boxShadow: '0 4px 12px rgba(0, 136, 255, 0.3)',
+              boxShadow: '0 4px 12px rgba(23, 107, 80, 0.3)',
               border: '2px solid #FFFFFF',
               flexShrink: 0,
             }}>
@@ -206,7 +208,7 @@ export default function SideDrawer({ isOpen, onClose }) {
                 <span style={{ fontSize: '11px', color: 'var(--text-muted, #8E8E93)', fontWeight: 700, textTransform: 'uppercase' }}>
                   Wallet Balance
                 </span>
-                <div style={{ fontSize: '16px', fontWeight: 800, color: '#035EC8', marginTop: '1px' }}>
+                <div style={{ fontSize: '16px', fontWeight: 800, color: '#0E533E', marginTop: '1px' }}>
                   {formatPrice(walletBalance)}
                 </div>
               </div>
@@ -219,13 +221,13 @@ export default function SideDrawer({ isOpen, onClose }) {
                 style={{
                   padding: '6px 12px',
                   borderRadius: '999px',
-                  background: 'linear-gradient(135deg, #062B66 0%, #0088FF 100%)',
+                  background: 'linear-gradient(135deg, #0B4533 0%, #176B50 100%)',
                   color: '#FFFFFF',
                   fontSize: '11.5px',
                   fontWeight: 800,
                   border: 'none',
                   cursor: 'pointer',
-                  boxShadow: '0 3px 10px rgba(0, 136, 255, 0.3)',
+                  boxShadow: '0 3px 10px rgba(23, 107, 80, 0.3)',
                 }}
               >
                 + Top Up
@@ -242,7 +244,7 @@ export default function SideDrawer({ isOpen, onClose }) {
                 width: '100%',
                 padding: '8px',
                 borderRadius: '12px',
-                background: 'linear-gradient(135deg, #062B66 0%, #0088FF 100%)',
+                background: 'linear-gradient(135deg, #0B4533 0%, #176B50 100%)',
                 color: '#FFFFFF',
                 fontSize: '12px',
                 fontWeight: 800,
@@ -261,8 +263,8 @@ export default function SideDrawer({ isOpen, onClose }) {
           {navLinks.map((item) => {
             const IconComp = item.icon;
             const isActive =
-              item.path === '/'
-                ? pathname === '/'
+              item.path === '/dashboard'
+                ? pathname === '/dashboard'
                 : pathname.startsWith(item.path);
 
             return (
@@ -275,13 +277,13 @@ export default function SideDrawer({ isOpen, onClose }) {
                   justifyContent: 'space-between',
                   padding: '12px 14px',
                   borderRadius: '14px',
-                  background: isActive ? 'linear-gradient(135deg, #062B66 0%, #0088FF 100%)' : 'transparent',
+                  background: isActive ? 'linear-gradient(135deg, #0B4533 0%, #176B50 100%)' : 'transparent',
                   color: isActive ? '#FFFFFF' : 'var(--text-primary, #121217)',
                   border: 'none',
                   cursor: 'pointer',
                   textAlign: 'left',
                   transition: 'all 0.15s ease',
-                  boxShadow: isActive ? '0 4px 14px rgba(0, 136, 255, 0.35)' : 'none',
+                  boxShadow: isActive ? '0 4px 14px rgba(23, 107, 80, 0.35)' : 'none',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -328,7 +330,7 @@ export default function SideDrawer({ isOpen, onClose }) {
                 Customer Helpdesk
               </span>
             </div>
-            <span style={{ fontSize: '11px', color: '#035EC8', fontWeight: 800, background: '#EFF6FF', padding: '2px 8px', borderRadius: '999px' }}>
+            <span style={{ fontSize: '11px', color: '#0E533E', fontWeight: 800, background: '#E7F1E8', padding: '2px 8px', borderRadius: '999px' }}>
               24/7
             </span>
           </button>
@@ -356,7 +358,7 @@ export default function SideDrawer({ isOpen, onClose }) {
               style={{
                 padding: '4px 10px',
                 borderRadius: '999px',
-                background: 'linear-gradient(135deg, #062B66 0%, #0088FF 100%)',
+                background: 'linear-gradient(135deg, #0B4533 0%, #176B50 100%)',
                 color: '#FFFFFF',
                 fontSize: '11px',
                 fontWeight: 700,

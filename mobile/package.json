@@ -1,0 +1,17 @@
+{
+  "name": "african-network-operator-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "African Network Operator Android App with native MikroTik Wi-Fi (TCP 8728) Auto-Setup",
+  "scripts": {
+    "cap:sync": "cap sync android",
+    "android:build": "cd android && gradlew.bat assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.0",
+    "@capacitor/core": "^7.4.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.0"
+  }
+}

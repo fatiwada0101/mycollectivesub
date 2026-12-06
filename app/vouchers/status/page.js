@@ -297,8 +297,8 @@ function VoucherStatusContent() {
   const isExpiringSoon = !isExpired && !isUnused && (currentRemaining < 1800 || percentLeft <= 25);
 
   // Status color badge
-  const statusColor = isExpired ? '#EF4444' : isExpiringSoon ? '#F59E0B' : '#0088FF';
-  const statusBg = isExpired ? 'rgba(239, 68, 68, 0.12)' : isExpiringSoon ? 'rgba(245, 158, 11, 0.12)' : '#EFF6FF';
+  const statusColor = isExpired ? '#EF4444' : isExpiringSoon ? '#F59E0B' : '#176B50';
+  const statusBg = isExpired ? 'rgba(239, 68, 68, 0.12)' : isExpiringSoon ? 'rgba(245, 158, 11, 0.12)' : '#E7F1E8';
   const statusLabel = isExpired ? 'Pass Expired' : isExpiringSoon ? 'Expiring Soon' : data?.is_connected ? 'Connected & Active' : (isUnused ? 'Ready to Connect' : 'Pass Ready');
 
   return (
@@ -307,7 +307,7 @@ function VoucherStatusContent() {
       <div className="screen-topbar">
         <button
           className="circle-icon-btn"
-          onClick={() => router.push('/')}
+          onClick={() => router.push('/dashboard')}
           aria-label="Back to home"
         >
           <ChevronLeftIcon size={20} color="#121217" />
@@ -338,7 +338,7 @@ function VoucherStatusContent() {
           border: '1.5px solid #F0F1F5',
           alignItems: 'center'
         }}>
-          <WifiIcon size={18} color="#0088FF" />
+          <WifiIcon size={18} color="#176B50" />
           <input
             type="text"
             placeholder="Enter or paste Voucher PIN (e.g. 38472)"
@@ -377,11 +377,11 @@ function VoucherStatusContent() {
 
       {verifyingPayment && (
         <div style={{
-          background: '#EFF6FF',
-          border: '1px solid #BFDBFE',
+          background: '#E7F1E8',
+          border: '1px solid #D2E4D6',
           borderRadius: 16,
           padding: '14px 18px',
-          color: '#062B66',
+          color: '#0B4533',
           fontSize: '13px',
           fontWeight: 600,
           marginBottom: 18,
@@ -516,7 +516,7 @@ function VoucherStatusContent() {
           <div style={{
             height: '100%',
             width: `${percentLeft}%`,
-            background: isExpired ? '#EF4444' : isExpiringSoon ? 'linear-gradient(90deg, #F59E0B, #EF4444)' : 'linear-gradient(90deg, #062B66, #0088FF)',
+            background: isExpired ? '#EF4444' : isExpiringSoon ? 'linear-gradient(90deg, #F59E0B, #EF4444)' : 'linear-gradient(90deg, #0B4533, #176B50)',
             borderRadius: 999,
             transition: 'width 1s linear'
           }} />
@@ -553,7 +553,7 @@ function VoucherStatusContent() {
             style={{
               padding: '6px 14px',
               borderRadius: 999,
-              background: copied ? '#0088FF' : '#FFFFFF',
+              background: copied ? '#176B50' : '#FFFFFF',
               color: copied ? '#FFFFFF' : '#141417',
               border: 'none',
               fontSize: '12px',
@@ -595,7 +595,7 @@ function VoucherStatusContent() {
           <div style={{ fontSize: '19px', fontWeight: 800, color: 'var(--text-primary)', marginTop: 4 }}>
             {data?.download_formatted || '0.0 MB'}
           </div>
-          <div style={{ fontSize: '11px', color: '#035EC8', marginTop: 2 }}>
+          <div style={{ fontSize: '11px', color: '#0E533E', marginTop: 2 }}>
             High-speed allocation
           </div>
         </div>
@@ -631,7 +631,7 @@ function VoucherStatusContent() {
           <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)', marginTop: 4, fontFamily: 'monospace' }}>
             {data?.ip_address || 'DHCP Active'}
           </div>
-          <div style={{ fontSize: '11px', color: data?.is_connected ? '#035EC8' : 'var(--text-muted)', marginTop: 2 }}>
+          <div style={{ fontSize: '11px', color: data?.is_connected ? '#0E533E' : 'var(--text-muted)', marginTop: 2 }}>
             {data?.is_connected ? '● MikroTik Lease' : 'Offline / Standby'}
           </div>
         </div>
@@ -680,7 +680,7 @@ function VoucherStatusContent() {
             <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
               Hotspot Portal
             </div>
-            <div style={{ fontSize: '13px', fontWeight: 700, color: '#035EC8', fontFamily: 'monospace' }}>
+            <div style={{ fontSize: '13px', fontWeight: 700, color: '#0E533E', fontFamily: 'monospace' }}>
               {networkInfo.hotspot_url}
             </div>
           </div>
@@ -695,7 +695,7 @@ function VoucherStatusContent() {
               width: '100%',
               padding: '13px',
               borderRadius: 999,
-              background: 'linear-gradient(135deg, #062B66 0%, #0088FF 100%)',
+              background: 'linear-gradient(135deg, #0B4533 0%, #176B50 100%)',
               color: '#FFFFFF',
               fontSize: '13.5px',
               fontWeight: 800,
@@ -704,7 +704,7 @@ function VoucherStatusContent() {
               alignItems: 'center',
               justifyContent: 'center',
               gap: 8,
-              boxShadow: '0 4px 14px rgba(0, 136, 255, 0.3)',
+              boxShadow: '0 4px 14px rgba(23, 107, 80, 0.3)',
               transition: 'all 0.15s ease'
             }}
           >
@@ -722,13 +722,13 @@ function VoucherStatusContent() {
             width: '100%',
             padding: '15px',
             borderRadius: 999,
-            background: isExpiringSoon || isExpired ? 'linear-gradient(135deg, #062B66 0%, #0088FF 100%)' : '#062B66',
+            background: isExpiringSoon || isExpired ? 'linear-gradient(135deg, #0B4533 0%, #176B50 100%)' : '#0B4533',
             color: '#FFFFFF',
             fontSize: '14px',
             fontWeight: 800,
             border: 'none',
             cursor: 'pointer',
-            boxShadow: '0 4px 18px rgba(0, 136, 255, 0.25)',
+            boxShadow: '0 4px 18px rgba(23, 107, 80, 0.25)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',

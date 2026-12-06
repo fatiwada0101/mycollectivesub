@@ -1,6 +1,13 @@
 'use client';
 
-import { TicketIcon, UsersIcon } from '../../components/Icons';
+import { ArrowUpRightIcon, NetworkIcon, TicketIcon, UsersIcon, WalletIcon } from '../../components/Icons';
+
+const quickActions = [
+  { id: 'locations', title: 'Connect a router', description: 'Pair MikroTik and manage locations', icon: NetworkIcon },
+  { id: 'vouchers', title: 'Generate vouchers', description: 'Create a batch for your router', icon: TicketIcon },
+  { id: 'operator-settings', title: 'Review operator registrations', description: 'Check devices and payment references', icon: WalletIcon },
+];
+
 
 export default function DashboardTab({
   stats = { dailySales: [], planDistribution: [], recentVouchers: [] },
@@ -41,7 +48,7 @@ export default function DashboardTab({
               <div className="sa-kpi-card">
                 <div className="sa-kpi-top">
                   <span className="sa-kpi-label">Vouchers Sold</span>
-                  <div className="sa-kpi-icon-mini"><TicketIcon size={16} color="#0088FF" /></div>
+                  <div className="sa-kpi-icon-mini"><TicketIcon size={16} color="#176B50" /></div>
                 </div>
                 <div className="sa-kpi-value">{stats.vouchers}</div>
                 <div className="sa-kpi-footer">{stats.totalGenerated || stats.vouchers} total generated</div>
@@ -57,10 +64,62 @@ export default function DashboardTab({
               <div className="sa-kpi-card">
                 <div className="sa-kpi-top">
                   <span className="sa-kpi-label">Router Users</span>
-                  <div className="sa-kpi-icon-mini"><UsersIcon size={16} color="#062B66" /></div>
+                  <div className="sa-kpi-icon-mini"><UsersIcon size={16} color="#0B4533" /></div>
                 </div>
                 <div className="sa-kpi-value">{routerUsers.length}</div>
                 <div className="sa-kpi-footer">Provisioned on router</div>
+              </div>
+            </div>
+
+            <div className="sa-analytics-row-2 sa-overview-primary">
+              <div className="sa-glass-card">
+                <div className="sa-card-header">
+                  <div>
+                    <h3 className="sa-card-title">Recent Vouchers</h3>
+                    <p className="sa-card-sub">Latest issued PINs</p>
+                  </div>
+                  <span className="sa-badge">{stats.recentVouchers.length} Recent</span>
+                </div>
+                {stats.recentVouchers.length === 0 ? (
+                  <div className="sa-empty-state">No vouchers purchased yet.</div>
+                ) : (
+                  <div className="sa-table-responsive">
+                    <table className="sa-modern-table">
+                      <thead><tr><th>PIN</th><th>PACKAGE</th><th>AMOUNT</th><th>ISSUED</th><th>STATUS</th></tr></thead>
+                      <tbody>
+                        {stats.recentVouchers.map(v => (
+                          <tr key={v.id}>
+                            <td>
+                              <button type="button" className="sa-pin-chip" onClick={() => copyCode(v.voucher_code)} title="Copy">
+                                <code>{v.voucher_code}</code>
+                                <span className="sa-copy-icon">{copiedPin === v.voucher_code ? '✓' : '📋'}</span>
+                              </button>
+                            </td>
+                            <td className="sa-font-bold">{v.profile_name || 'Standard'}</td>
+                            <td>{formatPrice(v.price)}</td>
+                            <td className="sa-color-muted">{v.created_at ? new Date(v.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Recent'}</td>
+                            <td><span className="sa-badge sa-badge-success">Active</span></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+              <div className="sa-glass-card">
+                <div className="sa-card-header">
+                  <h3 className="sa-card-title">Quick actions</h3>
+                </div>
+                <div className="sa-quick-actions">
+                  {quickActions.map(({ id, title, description, icon: Icon }) => (
+                    <button type="button" key={id} onClick={() => setActiveTab(id)}>
+                      <span className="an-icon-tile"><Icon size={19} /></span>
+                      <span><strong>{title}</strong><small>{description}</small></span>
+                      <ArrowUpRightIcon size={15} />
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -111,7 +170,7 @@ export default function DashboardTab({
                         <span className="sa-dist-count">{item.count} sold ({item.percentage}%) • {formatPrice(item.revenue)}</span>
                       </div>
                       <div className="sa-dist-track">
-                        <div className="sa-dist-fill" style={{ width: `${item.percentage}%`, background: ['#0088FF','#062B66','#0095FF','#10B981','#3B82F6'][idx % 5] }} />
+                        <div className="sa-dist-fill" style={{ width: `${item.percentage}%`, background: ['#176B50','#0B4533','#17664C','#10B981','#3B82F6'][idx % 5] }} />
                       </div>
                     </div>
                   ))}
@@ -184,9 +243,9 @@ export default function DashboardTab({
                           type="button"
                           onClick={() => setActiveTab('mikrotik')}
                           style={{
-                            background: '#E6F2FF',
-                            border: '1px solid #BFDBFE',
-                            color: '#035EC8',
+                            background: '#E7F1E8',
+                            border: '1px solid #D2E4D6',
+                            color: '#0E533E',
                             borderRadius: '6px',
                             padding: '3px 10px',
                             fontSize: '11px',
@@ -238,41 +297,6 @@ export default function DashboardTab({
               </div>
             </div>
 
-            {/* Recent Vouchers */}
-            <div className="sa-glass-card" style={{ marginTop: 24 }}>
-              <div className="sa-card-header">
-                <div>
-                  <h3 className="sa-card-title">Recent Vouchers</h3>
-                  <p className="sa-card-sub">Latest issued PINs</p>
-                </div>
-                <span className="sa-badge">{stats.recentVouchers.length} Recent</span>
-              </div>
-              {stats.recentVouchers.length === 0 ? (
-                <div className="sa-empty-state">No vouchers purchased yet.</div>
-              ) : (
-                <div className="sa-table-responsive">
-                  <table className="sa-modern-table">
-                    <thead><tr><th>PIN</th><th>PACKAGE</th><th>AMOUNT</th><th>ISSUED</th><th>STATUS</th></tr></thead>
-                    <tbody>
-                      {stats.recentVouchers.map(v => (
-                        <tr key={v.id}>
-                          <td>
-                            <div className="sa-pin-chip" onClick={() => copyCode(v.voucher_code)} title="Copy">
-                              <code>{v.voucher_code}</code>
-                              <span className="sa-copy-icon">{copiedPin === v.voucher_code ? '✓' : '📋'}</span>
-                            </div>
-                          </td>
-                          <td className="sa-font-bold">{v.profile_name || 'Standard'}</td>
-                          <td>{formatPrice(v.price)}</td>
-                          <td className="sa-color-muted">{v.created_at ? new Date(v.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Recent'}</td>
-                          <td><span className="sa-badge sa-badge-success">Active</span></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
           </div>
 
   );

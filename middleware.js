@@ -14,6 +14,7 @@ import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 const RATE_LIMITS = [
   { pattern: '/api/super-admin/auth',    max: 5,   window: 60_000, prefix: 'auth'      },
   { pattern: '/api/purchase',            max: 10,  window: 60_000, prefix: 'purchase'  },
+  { pattern: '/api/market',              max: 20,  window: 60_000, prefix: 'market'    },
   { pattern: '/api/wallet',              max: 10,  window: 60_000, prefix: 'wallet'    },
   { pattern: '/api/guest-wallet',        max: 20,  window: 60_000, prefix: 'gwallet'   },
   { pattern: '/api/webhook',             max: 60,  window: 60_000, prefix: 'webhook'   },

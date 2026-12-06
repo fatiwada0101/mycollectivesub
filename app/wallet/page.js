@@ -705,8 +705,8 @@ function WalletContent() {
       {!user && !authLoading && (
         <div
           style={{
-            background: '#EFF6FF',
-            border: '1.5px solid #BFDBFE',
+            background: '#E7F1E8',
+            border: '1.5px solid #D2E4D6',
             borderRadius: '18px',
             padding: '14px 16px',
             marginBottom: '18px',
@@ -717,8 +717,8 @@ function WalletContent() {
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <WalletIcon size={18} color="#035EC8" />
-              <span style={{ fontWeight: 800, fontSize: '13.5px', color: '#062B66' }}>
+              <WalletIcon size={18} color="#0E533E" />
+              <span style={{ fontWeight: 800, fontSize: '13.5px', color: '#0B4533' }}>
                 Guest Wallet Active (No Sign-In Needed)
               </span>
             </div>
@@ -727,8 +727,8 @@ function WalletContent() {
               onClick={() => router.push('/auth')}
               style={{
                 background: '#FFFFFF',
-                color: '#035EC8',
-                border: '1px solid #BFDBFE',
+                color: '#0E533E',
+                border: '1px solid #D2E4D6',
                 borderRadius: '999px',
                 padding: '5px 12px',
                 fontSize: '11.5px',
@@ -779,7 +779,7 @@ function WalletContent() {
                   style={{
                     padding: '7px 12px',
                     borderRadius: '999px',
-                    background: 'linear-gradient(135deg, #062B66 0%, #0088FF 100%)',
+                    background: 'linear-gradient(135deg, #0B4533 0%, #176B50 100%)',
                     color: '#FFFFFF',
                     border: 'none',
                     fontSize: '11.5px',
@@ -843,13 +843,13 @@ function WalletContent() {
               padding: '6px 12px',
               fontSize: '11px',
               fontWeight: 700,
-              color: '#E0F2FE',
+              color: '#E6F4EA',
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
             }}
           >
-            <ShieldIcon size={14} color="#60A5FA" />
+            <ShieldIcon size={14} color="#91C1A3" />
             Active Wallet
           </div>
         </div>
@@ -1091,7 +1091,7 @@ function WalletContent() {
             <span>Current Balance:</span>
             <span>{formatPrice(walletBalance)}</span>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', color: '#035EC8', fontWeight: 700 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', color: '#0E533E', fontWeight: 700 }}>
             <span>+ Wallet Credit:</span>
             <span>{formatPrice(depositNum)}</span>
           </div>
@@ -1118,7 +1118,7 @@ function WalletContent() {
             color: '#71717A',
           }}
         >
-          <ShieldIcon size={16} color="#0088FF" />
+          <ShieldIcon size={16} color="#176B50" />
           <span>Secured by Flutterwave • Supports Cards, Bank Transfer &amp; USSD</span>
         </div>
 
@@ -1301,13 +1301,13 @@ function WalletContent() {
                         width: '38px',
                         height: '38px',
                         borderRadius: '12px',
-                        background: '#EFF6FF',
+                        background: '#E7F1E8',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                       }}
                     >
-                      <ArrowDownLeftIcon size={20} color="#0088FF" />
+                      <ArrowDownLeftIcon size={20} color="#176B50" />
                     </div>
                     <div>
                       <div style={{ fontWeight: 700, fontSize: '14px', color: '#18181B' }}>
@@ -1326,15 +1326,15 @@ function WalletContent() {
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontWeight: 800, fontSize: '14px', color: '#035EC8' }}>
+                      <div style={{ fontWeight: 800, fontSize: '14px', color: '#0E533E' }}>
                         +{formatPrice(tx.amount)}
                       </div>
                       <span
                         style={{
                           fontSize: '10px',
                           fontWeight: 700,
-                          background: '#E6F2FF',
-                          color: '#035EC8',
+                          background: '#E7F1E8',
+                          color: '#0E533E',
                           padding: '2px 8px',
                           borderRadius: '8px',
                           display: 'inline-block',

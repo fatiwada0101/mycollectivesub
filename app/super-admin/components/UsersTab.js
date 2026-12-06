@@ -123,7 +123,7 @@ export default function UsersTab({ adminHeaders, formatPrice, showToast }) {
           <div className="sa-kpi-top">
             <span className="sa-kpi-label">Total Deposits</span>
           </div>
-          <div className="sa-kpi-value" style={{ color: '#60A5FA' }}>{formatPrice(summary.totalDeposited)}</div>
+          <div className="sa-kpi-value" style={{ color: '#91C1A3' }}>{formatPrice(summary.totalDeposited)}</div>
           <div className="sa-kpi-footer">Lifetime customer wallet funding</div>
         </div>
 
@@ -170,7 +170,7 @@ export default function UsersTab({ adminHeaders, formatPrice, showToast }) {
                 setQuickFundEmail('');
                 setQuickFundOpen(true);
               }}
-              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', fontSize: '0.85rem', background: 'linear-gradient(135deg, #062B66 0%, #0088FF 100%)', border: 'none' }}
+              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', fontSize: '0.85rem', background: 'linear-gradient(135deg, #0B4533 0%, #176B50 100%)', border: 'none' }}
             >
               <span>💰</span> Fund User Wallet
             </button>
@@ -294,7 +294,7 @@ export default function UsersTab({ adminHeaders, formatPrice, showToast }) {
                             setAdjustNote('');
                             setQuickFundOpen(false);
                           }}
-                          style={{ fontSize: '0.75rem', padding: '5px 11px', background: 'linear-gradient(135deg, #062B66 0%, #0088FF 100%)', color: '#FFFFFF', border: 'none', fontWeight: 700 }}
+                          style={{ fontSize: '0.75rem', padding: '5px 11px', background: 'linear-gradient(135deg, #0B4533 0%, #176B50 100%)', color: '#FFFFFF', border: 'none', fontWeight: 700 }}
                         >
                           + Fund
                         </button>
@@ -342,8 +342,8 @@ export default function UsersTab({ adminHeaders, formatPrice, showToast }) {
             <form onSubmit={handleAdjustWallet} style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 14 }}>
               {selectedUser ? (
                 <div style={{
-                  background: 'rgba(0, 136, 255, 0.08)',
-                  border: '1px solid rgba(0, 136, 255, 0.2)',
+                  background: 'rgba(23, 107, 80, 0.08)',
+                  border: '1px solid rgba(23, 107, 80, 0.2)',
                   padding: '12px 16px',
                   borderRadius: 10,
                   display: 'flex',
@@ -357,13 +357,13 @@ export default function UsersTab({ adminHeaders, formatPrice, showToast }) {
                       <button
                         type="button"
                         onClick={() => setSelectedUser(null)}
-                        style={{ marginLeft: 10, background: 'none', border: 'none', color: '#035EC8', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', textDecoration: 'underline' }}
+                        style={{ marginLeft: 10, background: 'none', border: 'none', color: '#0E533E', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', textDecoration: 'underline' }}
                       >
                         Change user
                       </button>
                     )}
                   </div>
-                  <strong style={{ fontSize: '1.1rem', color: '#035EC8' }}>{formatPrice(selectedUser.wallet_balance)}</strong>
+                  <strong style={{ fontSize: '1.1rem', color: '#0E533E' }}>{formatPrice(selectedUser.wallet_balance)}</strong>
                 </div>
               ) : (
                 <div className="sa-field-box">
@@ -421,9 +421,9 @@ export default function UsersTab({ adminHeaders, formatPrice, showToast }) {
                     onClick={() => setAdjustOp('add')}
                     style={{
                       flex: 1,
-                      background: adjustOp === 'add' ? '#0088FF' : 'transparent',
+                      background: adjustOp === 'add' ? '#176B50' : 'transparent',
                       color: adjustOp === 'add' ? '#fff' : 'inherit',
-                      borderColor: adjustOp === 'add' ? '#0088FF' : 'var(--sa-border, #CBD5E1)',
+                      borderColor: adjustOp === 'add' ? '#176B50' : 'var(--sa-border, #CBD5E1)',
                       padding: '8px 12px',
                       fontWeight: 700,
                     }}
@@ -462,9 +462,9 @@ export default function UsersTab({ adminHeaders, formatPrice, showToast }) {
                         fontSize: '12px',
                         fontWeight: 700,
                         cursor: 'pointer',
-                        border: Number(adjustAmount) === amt ? '1.5px solid #0088FF' : '1px solid var(--sa-border, #CBD5E1)',
-                        background: Number(adjustAmount) === amt ? '#EFF6FF' : 'transparent',
-                        color: Number(adjustAmount) === amt ? '#035EC8' : 'inherit',
+                        border: Number(adjustAmount) === amt ? '1.5px solid #176B50' : '1px solid var(--sa-border, #CBD5E1)',
+                        background: Number(adjustAmount) === amt ? '#E7F1E8' : 'transparent',
+                        color: Number(adjustAmount) === amt ? '#0E533E' : 'inherit',
                       }}
                     >
                       ₦{amt.toLocaleString()}
@@ -523,8 +523,8 @@ export default function UsersTab({ adminHeaders, formatPrice, showToast }) {
                   className="sa-btn-primary"
                   disabled={adjusting}
                   style={{
-                    background: adjustOp === 'subtract' ? '#EF4444' : 'linear-gradient(135deg, #062B66 0%, #0088FF 100%)',
-                    borderColor: adjustOp === 'subtract' ? '#EF4444' : '#0088FF',
+                    background: adjustOp === 'subtract' ? '#EF4444' : 'linear-gradient(135deg, #0B4533 0%, #176B50 100%)',
+                    borderColor: adjustOp === 'subtract' ? '#EF4444' : '#176B50',
                   }}
                 >
                   {adjusting ? 'Processing...' : `Confirm ${adjustOp === 'add' ? 'Funding' : 'Debit'}`}

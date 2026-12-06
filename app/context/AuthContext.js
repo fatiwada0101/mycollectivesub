@@ -50,10 +50,10 @@ export function AuthProvider({ children }) {
 
     // Subscribe to auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
+      (event, session) => {
         if (session?.user) {
           setUser(session.user);
-          await fetchUserData(session.user.id);
+          setTimeout(() => fetchUserData(session.user.id), 0);
         } else {
           setUser(null);
           setProfile(null);
@@ -121,12 +121,13 @@ export function AuthProvider({ children }) {
   }, [user?.id]);
 
   // Sign up with email + password
-  const signUp = async (email, password, fullName) => {
+  const signUp = async (email, password, fullName, emailRedirectTo) => {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
         data: { full_name: fullName },
+        emailRedirectTo,
       },
     });
     if (error) throw error;

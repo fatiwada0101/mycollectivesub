@@ -1,12 +1,23 @@
 {
-  "appId": "ng.com.mycollectivesub.admin",
-  "appName": "MyCollectiveSub Router Setup",
-  "webDir": "../router-connector",
+  "appId": "ng.com.africannetwork.operator",
+  "appName": "African Network",
+  "webDir": "www",
   "server": {
+    "url": "https://www.africannetwork.com.ng",
+    "appStartPath": "/operators/dashboard",
     "androidScheme": "https",
-    "cleartext": true
+    "cleartext": true,
+    "allowNavigation": [
+      "www.africannetwork.com.ng",
+      "africannetwork.com.ng",
+      "*.supabase.co",
+      "*.flutterwave.com",
+      "checkout-v3.flutterwave.com",
+      "sdk.monnify.com"
+    ]
   },
   "android": {
-    "allowMixedContent": true
+    "allowMixedContent": true,
+    "adjustMarginsForEdgeToEdge": "force"
   }
 }

@@ -61,8 +61,8 @@ const THEME_PALETTES = {
     darkBadgeBg: 'rgba(205, 127, 50, 0.22)',
     darkBadgeText: '#FDBA74',
   },
-  royalblue: {
-    id: 'royalblue',
+  blue: {
+    id: 'blue',
     label: 'Royal Blue',
     emoji: '👑',
     primary: '#0088FF',
@@ -79,6 +79,25 @@ const THEME_PALETTES = {
     darkAccentBorder: 'rgba(0, 136, 255, 0.35)',
     darkBadgeBg: 'rgba(0, 136, 255, 0.22)',
     darkBadgeText: '#93C5FD',
+  },
+  forest: {
+    id: 'forest',
+    label: 'African Network',
+    emoji: '🌿',
+    primary: '#0E533E',
+    primaryDark: '#0B4533',
+    primaryLight: '#9BD3AE',
+    cardGradient: 'linear-gradient(135deg, #0B4533 0%, #0E533E 55%, #176B50 100%)',
+    cardSolid: '#0E533E',
+    dockBg: '#0F1F19',
+    accentSurface: '#E7F1E8',
+    accentBorder: '#DCE5DD',
+    badgeBg: '#E7F1E8',
+    badgeText: '#0E533E',
+    darkAccentSurface: '#243D30',
+    darkAccentBorder: '#33453A',
+    darkBadgeBg: '#243D30',
+    darkBadgeText: '#9BD3AE',
   },
   emerald: {
     id: 'emerald',
@@ -159,9 +178,9 @@ const THEME_PALETTES = {
 };
 
 const DEFAULT_BRANDING = {
-  app_name: 'MyCollectiveSub',
+  app_name: 'African Network',
   logo_url: '',
-  theme: 'royalblue',
+  theme: 'forest',
   app_url: '',
 };
 
@@ -169,8 +188,8 @@ const BrandingContext = createContext({
   appName: DEFAULT_BRANDING.app_name,
   logoUrl: DEFAULT_BRANDING.logo_url,
   appUrl: DEFAULT_BRANDING.app_url,
-  theme: THEME_PALETTES.royalblue,
-  themeId: 'royalblue',
+  theme: THEME_PALETTES.forest,
+  themeId: 'forest',
   palettes: THEME_PALETTES,
   setTheme: () => {},
   mode: 'light',
@@ -186,7 +205,7 @@ export function BrandingProvider({ children }) {
   const [mode, setModeState] = useState('light'); // 'light' | 'dark' - default light
   const [isDark, setIsDark] = useState(false);
 
-  const currentTheme = THEME_PALETTES[branding.theme] || THEME_PALETTES.royalblue;
+  const currentTheme = THEME_PALETTES[branding.theme] || THEME_PALETTES.forest;
 
   // Read saved mode preference from localStorage - default to light
   useEffect(() => {
@@ -253,9 +272,9 @@ export function BrandingProvider({ children }) {
           if (data.branding) {
             setBranding(prev => ({
               ...prev,
-              app_name: data.branding.app_name || prev.app_name,
+              app_name: data.branding.app_name === 'MyCollectiveSub' ? DEFAULT_BRANDING.app_name : data.branding.app_name || prev.app_name,
               logo_url: data.branding.logo_url || prev.logo_url,
-              theme: data.branding.theme || prev.theme,
+              theme: data.branding.theme === 'royalblue' ? DEFAULT_BRANDING.theme : data.branding.theme || prev.theme,
               app_url: data.branding.app_url || prev.app_url || '',
             }));
           }

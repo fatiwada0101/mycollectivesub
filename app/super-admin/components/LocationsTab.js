@@ -41,6 +41,8 @@ export default function LocationsTab({
   const [routers, setRouters] = useState([]);
   const [loading, setLoading] = useState(true);
   const [testingRouterId, setTestingRouterId] = useState(null);
+  const [migratingRouterId, setMigratingRouterId] = useState(null);
+  const [migratedBootstrap, setMigratedBootstrap] = useState(null);
   const [showLocationModal, setShowLocationModal] = useState(false);
   const [showRouterModal, setShowRouterModal] = useState(false);
   const [editingLocation, setEditingLocation] = useState(null);
@@ -186,6 +188,36 @@ export default function LocationsTab({
     link.click();
     document.body.removeChild(link);
     showToast?.(`📥 Downloaded RouterOS script for ${router.name}`, 'success');
+  };
+
+  const handleMigrateRouterToVps = async (router) => {
+    if (!router?.id || migratingRouterId) return;
+    setMigratingRouterId(router.id);
+    setMigratedBootstrap(null);
+    try {
+      const res = await fetch('/api/super-admin/routers/onboard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...adminHeaders() },
+        body: JSON.stringify({
+          router_id: router.id,
+          mode: 'bootstrap_script',
+          preserve_existing: true,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        showToast?.(`⚠️ Could not migrate ${router.name}: ${data.error || 'Migration failed'}`, 'error');
+        return;
+      }
+      setMigratedBootstrap(data);
+      showToast?.(`☁️ ${router.name} assigned to ${data.vps?.name || 'Cloud VPS'} (${data.vps?.wg_tunnel_ip || 'pending'}:${data.vps?.external_port || 443}). Paste the 1-line command in WinBox Terminal.`, 'success');
+      fetchData();
+      onRouterChange?.();
+    } catch (err) {
+      showToast?.(`Network error migrating ${router.name}: ${err.message}`, 'error');
+    } finally {
+      setMigratingRouterId(null);
+    }
   };
 
   // Form states
@@ -628,13 +660,48 @@ export default function LocationsTab({
               MikroTik Fleet Inventory
             </h3>
             <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: '#A1A1AA' }}>
-              Manage routers across your network. Click <strong style={{ color: '#34A853' }}>⚡ Test</strong> to check REST API responsiveness or <strong style={{ color: '#60A5FA' }}>🎯 Target</strong> to select for operations.
+              Manage routers across your network. Click <strong style={{ color: '#34A853' }}>⚡ Test</strong> to check REST API responsiveness or <strong style={{ color: '#91C1A3' }}>🎯 Target</strong> to select for operations.
             </p>
           </div>
           <span style={{ fontSize: '12px', fontWeight: 700, padding: '4px 12px', borderRadius: '8px', background: 'rgba(255, 255, 255, 0.08)', color: '#E4E4E7', border: '1px solid rgba(255, 255, 255, 0.12)' }}>
             {routers.length} {routers.length === 1 ? 'Router' : 'Routers'} Registered
           </span>
         </div>
+
+        {migratedBootstrap?.bootstrap?.one_line_command && (
+          <div style={{ marginBottom: '16px', padding: '16px', borderRadius: '12px', background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.35)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '8px' }}>
+              <strong style={{ fontSize: '13.5px', color: '#6EE7B7' }}>
+                ☁️ Cloud VPS Migration Ready — {migratedBootstrap.router?.name} ({migratedBootstrap.vps?.public_ip}:{migratedBootstrap.vps?.external_port} · Tunnel {migratedBootstrap.vps?.wg_tunnel_ip})
+              </strong>
+              <button
+                type="button"
+                className="sa-btn-pill-small"
+                onClick={() => setMigratedBootstrap(null)}
+                style={{ background: 'rgba(255,255,255,0.08)', color: '#E4E4E7', borderColor: 'rgba(255,255,255,0.2)', cursor: 'pointer' }}
+              >
+                Dismiss
+              </button>
+            </div>
+            <p style={{ margin: '0 0 10px', fontSize: '12.5px', color: '#D1FAE5' }}>
+              Paste this 1-line command in WinBox → <strong>New Terminal</strong> on <strong>{migratedBootstrap.router?.name}</strong> (preserves hotspot users/vouchers), wait ~10s, then click ⚡ Test:
+            </p>
+            <pre style={{ margin: '0 0 10px', padding: '12px', borderRadius: '8px', background: '#09090B', color: '#A7F3D0', fontSize: '12px', overflowX: 'auto' }}>
+              {migratedBootstrap.bootstrap.one_line_command}
+            </pre>
+            <button
+              type="button"
+              className="sa-btn-pill-small"
+              onClick={() => {
+                navigator.clipboard?.writeText(migratedBootstrap.bootstrap.one_line_command);
+                showToast?.('✓ Copied 1-line WinBox setup command', 'success');
+              }}
+              style={{ background: '#10B981', color: '#052E16', borderColor: '#10B981', fontWeight: 800, cursor: 'pointer' }}
+            >
+              📋 Copy 1-Line Command
+            </button>
+          </div>
+        )}
 
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
@@ -695,7 +762,7 @@ export default function LocationsTab({
                         <code
                           style={{
                             background: 'rgba(255, 255, 255, 0.08)',
-                            color: '#60A5FA',
+                            color: '#91C1A3',
                             padding: '3px 8px',
                             borderRadius: '6px',
                             fontSize: '12px',
@@ -718,7 +785,7 @@ export default function LocationsTab({
                             fontWeight: 700,
                             textTransform: 'uppercase',
                             background: r.connection_mode === 'direct' ? 'rgba(59, 130, 246, 0.15)' : 'rgba(245, 158, 11, 0.15)',
-                            color: r.connection_mode === 'direct' ? '#60A5FA' : '#FBBF24',
+                            color: r.connection_mode === 'direct' ? '#91C1A3' : '#FBBF24',
                             border: r.connection_mode === 'direct' ? '1px solid rgba(59, 130, 246, 0.3)' : '1px solid rgba(245, 158, 11, 0.3)',
                           }}
                         >
@@ -726,7 +793,7 @@ export default function LocationsTab({
                         </span>
                       </td>
                       <td style={{ padding: '14px', verticalAlign: 'middle' }}>
-                        <span style={{ color: '#93C5FD', fontFamily: 'monospace', fontSize: '12.5px', fontWeight: 600 }}>
+                        <span style={{ color: '#A9D4B2', fontFamily: 'monospace', fontSize: '12.5px', fontWeight: 600 }}>
                           {r.connection_mode === 'direct' ? `${r.ip_address}:${r.port}` : <span style={{ color: '#9CA3AF' }}>Polling Agent</span>}
                         </span>
                       </td>
@@ -788,10 +855,26 @@ export default function LocationsTab({
 
                           <button
                             className="sa-btn-pill-small"
+                            onClick={() => handleMigrateRouterToVps(r)}
+                            disabled={migratingRouterId === r.id}
+                            style={{
+                              background: 'rgba(16, 185, 129, 0.15)',
+                              color: '#6EE7B7',
+                              borderColor: 'rgba(16, 185, 129, 0.35)',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                            title="Move/reconnect this router to the active Cloud VPS Hub (1-line WinBox setup)"
+                          >
+                            {migratingRouterId === r.id ? 'Migrating...' : '☁️ Cloud VPS'}
+                          </button>
+
+                          <button
+                            className="sa-btn-pill-small"
                             onClick={() => handleDownloadRouterScript(r)}
                             style={{
                               background: 'rgba(59, 130, 246, 0.15)',
-                              color: '#60A5FA',
+                              color: '#91C1A3',
                               borderColor: 'rgba(59, 130, 246, 0.35)',
                               fontWeight: 700,
                               cursor: 'pointer',

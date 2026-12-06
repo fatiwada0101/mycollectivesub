@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server.js';
 import { supabaseAdmin } from '@/lib/supabase-server.js';
 import { registerRouterPeerOnVps, isValidWgPublicKey, getHubCidrMask, getHubGatewayIp, DEFAULT_WG_SUBNET } from '@/lib/vps-hub.js';
-import { escapeRouterOsString, resolvePublicBaseUrl, buildWatchdogScriptSource } from '@/lib/zero-touch-onboarding.js';
+import { escapeRouterOsString, resolvePublicBaseUrl, buildWatchdogScriptSource, buildHttpsApiRepairLines, buildWgFirewallRuleLines } from '@/lib/zero-touch-onboarding.js';
 import { logger } from '@/lib/logger.js';
 
 /**
@@ -77,6 +77,9 @@ export async function GET(request) {
       `  :do { /system script set [find where name="an-watchdog-script"] source="${refreshedWatchdog}" } on-error={}`,
       `  :log info "MyCollectiveSub: Auto-switched WireGuard tunnel to VPS ${safeIp}:${wgPort} (${safeSubnet})"`,
       '}',
+      ...buildHttpsApiRepairLines(),
+      ...buildWgFirewallRuleLines(),
+      ':log info "MyCollectiveSub: Self-healing VPS & HTTPS API sync complete"',
     ].join('\n');
 
     return new NextResponse(script, {

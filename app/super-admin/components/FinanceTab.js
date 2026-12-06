@@ -420,7 +420,7 @@ export default function FinanceTab({ adminHeaders, formatPrice, showToast }) {
                           <td>
                             <span className="sa-badge" style={{
                               background: t.type === 'wallet_topup' ? 'rgba(16, 185, 129, 0.15)' : t.type === 'voucher_purchase' ? 'rgba(114, 87, 255, 0.15)' : 'rgba(59, 130, 246, 0.15)',
-                              color: t.type === 'wallet_topup' ? '#10B981' : t.type === 'voucher_purchase' ? '#C4B5FD' : '#60A5FA',
+                              color: t.type === 'wallet_topup' ? '#10B981' : t.type === 'voucher_purchase' ? '#C4B5FD' : '#91C1A3',
                               fontWeight: 600,
                               fontSize: '0.75rem',
                             }}>

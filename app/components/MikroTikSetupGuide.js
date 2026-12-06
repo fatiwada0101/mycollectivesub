@@ -403,7 +403,7 @@ export default function MikroTikSetupGuide({ mikrotikForm = {}, onSyncRouter, is
                 </div>
                 <div style={{ background: 'rgba(59, 130, 246, 0.08)', padding: 12, borderRadius: 10, border: '1px solid rgba(59, 130, 246, 0.25)', marginTop: 10 }}>
                   <strong style={{ color: '#1D4ED8' }}>💡 Easier Alternative: Use Port 80 (HTTP) without SSL certificates:</strong>
-                  <pre style={{ margin: '6px 0 0', background: '#18181B', color: '#93C5FD', padding: '8px 12px', borderRadius: 8, fontFamily: 'monospace' }}>
+                  <pre style={{ margin: '6px 0 0', background: '#18181B', color: '#A9D4B2', padding: '8px 12px', borderRadius: 8, fontFamily: 'monospace' }}>
                     /ip service set www disabled=no port=80{'\n'}
                     /ip firewall filter add chain=input protocol=tcp dst-port=80 action=accept comment=&quot;Allow HTTP REST API&quot; place-before=1
                   </pre>

@@ -1,49 +1,48 @@
 /* ===================================================
-   MY COLLECTIVE SUB — Modern Neomorphic Mobile Design System
-   Exact Visual Adaptation of User Design Reference
+   African Network — Customer and Administration Styles
    =================================================== */
 
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap');
 
 /* --- Design Tokens --- */
 :root {
-  --bg: #F4F9FF;
+  --bg: #F3F6F2;
   --surface: #FFFFFF;
-  --card-violet: #0088FF;
-  --card-violet-grad: linear-gradient(135deg, #062B66 0%, #035EC8 55%, #0088FF 100%);
+  --card-violet: #176B50;
+  --card-violet-grad: linear-gradient(135deg, #0B4533 0%, #0E533E 55%, #176B50 100%);
   --card-yellow: #FFB84C;
-  --card-dark: #062B66;
-  --dock-bg: #062B66;
-  --text-primary: #062B66;
-  --text-secondary: #3B5D94;
+  --card-dark: #0B4533;
+  --dock-bg: #0B4533;
+  --text-primary: #141C18;
+  --text-secondary: #52645A;
   --text-muted: #64748B;
   --text-light: #CBD5E1;
-  --accent-green: #0088FF;
-  --accent-cyan: #0095FF;
+  --accent-green: #176B50;
+  --accent-cyan: #17664C;
   --accent-orange: #F97316;
   --accent-pink: #EC4899;
-  --border-subtle: rgba(6, 43, 102, 0.08);
-  --border-light: #CFE5FF;
-  --radius-card: 28px;
-  --radius-sub: 20px;
-  --radius-box: 18px;
+  --border-subtle: rgba(11, 69, 51, 0.08);
+  --border-light: #DCE5DD;
+  --radius-card: 16px;
+  --radius-sub: 12px;
+  --radius-box: 10px;
   --radius-pill: 999px;
   --font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --shadow-subtle: 0 4px 20px rgba(6, 43, 102, 0.05);
-  --shadow-card: 0 10px 30px rgba(6, 43, 102, 0.07);
-  --shadow-dock: 0 16px 40px rgba(6, 43, 102, 0.35);
-  --shadow-violet: 0 14px 34px -4px rgba(0, 136, 255, 0.34);
+  --shadow-subtle: 0 4px 20px rgba(11, 69, 51, 0.05);
+  --shadow-card: 0 10px 30px rgba(11, 69, 51, 0.07);
+  --shadow-dock: 0 16px 40px rgba(11, 69, 51, 0.35);
+  --shadow-violet: 0 14px 34px -4px rgba(23, 107, 80, 0.34);
 
   /* Dynamic Theme Variables — overridden by BrandingContext */
-  --primary: #0088FF;
-  --primary-dark: #062B66;
-  --primary-light: #60A5FA;
-  --card-gradient: linear-gradient(135deg, #062B66 0%, #035EC8 55%, #0088FF 100%);
-  --card-solid: #0088FF;
-  --accent-surface: #EFF6FF;
-  --accent-border: rgba(0, 136, 255, 0.22);
-  --badge-bg: #E6F2FF;
-  --badge-text: #035EC8;
+  --primary: #0E533E;
+  --primary-dark: #0B4533;
+  --primary-light: #91C1A3;
+  --card-gradient: linear-gradient(135deg, #0B4533 0%, #0E533E 55%, #176B50 100%);
+  --card-solid: #176B50;
+  --accent-surface: #E7F1E8;
+  --accent-border: rgba(23, 107, 80, 0.22);
+  --badge-bg: #E7F1E8;
+  --badge-text: #0E533E;
 }
 
 /* --- Dark Mode Design Tokens --- */
@@ -62,7 +61,7 @@
   --shadow-subtle: 0 4px 20px rgba(0, 0, 0, 0.4);
   --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.5);
   --shadow-dock: 0 16px 40px rgba(0, 0, 0, 0.6);
-  --shadow-violet: 0 14px 34px -4px rgba(0, 136, 255, 0.42);
+  --shadow-violet: 0 14px 34px -4px rgba(23, 107, 80, 0.42);
 }
 
 /* Smooth transition for theme switches */
@@ -147,7 +146,7 @@ body.dark, html.dark body, [data-theme="dark"] body {
 
 .dark .pass-wifi-icon-badge,
 [data-theme="dark"] .pass-wifi-icon-badge {
-  background: rgba(0, 136, 255, 0.16);
+  background: rgba(23, 107, 80, 0.16);
 }
 
 .dark .pass-tag-pill,
@@ -431,7 +430,7 @@ input, select, textarea {
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #062B66 0%, #0088FF 100%);
+  background: linear-gradient(135deg, #0B4533 0%, #176B50 100%);
   color: #FFFFFF;
   display: flex;
   align-items: center;
@@ -513,11 +512,11 @@ input, select, textarea {
 .card-front-violet {
   margin-top: 0;
   margin-bottom: 24px;
-  background: linear-gradient(135deg, #062B66 0%, #035EC8 55%, #0088FF 100%);
+  background: linear-gradient(135deg, #0B4533 0%, #0E533E 55%, #176B50 100%);
   border-radius: 28px;
   padding: 24px 22px 22px;
   color: #FFFFFF;
-  box-shadow: 0 16px 36px -4px rgba(0, 115, 230, 0.42), 0 4px 12px rgba(6, 43, 102, 0.14);
+  box-shadow: 0 16px 36px -4px rgba(14, 83, 62, 0.42), 0 4px 12px rgba(11, 69, 51, 0.14);
   position: relative;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.22);
@@ -816,10 +815,10 @@ input, select, textarea {
 }
 
 .quick-action-item:hover .quick-icon-box {
-  border-color: rgba(0, 136, 255, 0.35);
-  box-shadow: 0 10px 24px rgba(0, 136, 255, 0.18);
-  color: #035EC8;
-  background: #EFF6FF;
+  border-color: rgba(23, 107, 80, 0.35);
+  box-shadow: 0 10px 24px rgba(23, 107, 80, 0.18);
+  color: #0E533E;
+  background: #E7F1E8;
 }
 
 .quick-label {
@@ -834,8 +833,8 @@ input, select, textarea {
   background: #FFFFFF;
   border-radius: 22px;
   padding: 16px 18px;
-  border: 1.5px solid #BFDBFE;
-  box-shadow: 0 8px 26px rgba(0, 136, 255, 0.12);
+  border: 1.5px solid #D2E4D6;
+  box-shadow: 0 8px 26px rgba(23, 107, 80, 0.12);
   margin-bottom: 24px;
   display: flex;
   align-items: center;
@@ -847,8 +846,8 @@ input, select, textarea {
 }
 
 .live-session-widget:hover {
-  box-shadow: 0 12px 32px rgba(0, 136, 255, 0.18);
-  border-color: #0088FF;
+  box-shadow: 0 12px 32px rgba(23, 107, 80, 0.18);
+  border-color: #176B50;
 }
 
 .live-session-left {
@@ -862,7 +861,7 @@ input, select, textarea {
   width: 44px;
   height: 44px;
   border-radius: 14px;
-  background: #EFF6FF;
+  background: #E7F1E8;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -877,8 +876,8 @@ input, select, textarea {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #0088FF;
-  box-shadow: 0 0 0 2px #FFFFFF, 0 0 8px #0088FF;
+  background: #176B50;
+  box-shadow: 0 0 0 2px #FFFFFF, 0 0 8px #176B50;
   animation: livePulse 1.8s infinite;
 }
 
@@ -902,13 +901,13 @@ input, select, textarea {
   font-family: 'JetBrains Mono', monospace;
   font-size: 13px;
   font-weight: 700;
-  color: #035EC8;
+  color: #0E533E;
   margin-top: 2px;
 }
 
 .live-session-btn {
   padding: 9px 16px;
-  background: linear-gradient(135deg, #062B66 0%, #0088FF 100%);
+  background: linear-gradient(135deg, #0B4533 0%, #176B50 100%);
   color: #FFFFFF;
   border-radius: 999px;
   font-size: 12px;
@@ -916,14 +915,14 @@ input, select, textarea {
   border: none;
   cursor: pointer;
   white-space: nowrap;
-  box-shadow: 0 4px 14px rgba(0, 136, 255, 0.3);
+  box-shadow: 0 4px 14px rgba(23, 107, 80, 0.3);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
   flex-shrink: 0;
 }
 
 .live-session-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(0, 136, 255, 0.4);
+  box-shadow: 0 6px 18px rgba(23, 107, 80, 0.4);
 }
 
 /* --- Featured Passes Shelf --- */
@@ -961,8 +960,8 @@ input, select, textarea {
 
 .featured-pass-card:hover {
   transform: translateY(-3px);
-  border-color: rgba(0, 136, 255, 0.4);
-  box-shadow: 0 10px 24px rgba(6, 43, 102, 0.12);
+  border-color: rgba(23, 107, 80, 0.4);
+  box-shadow: 0 10px 24px rgba(11, 69, 51, 0.12);
 }
 
 .featured-pass-badge {
@@ -970,8 +969,8 @@ input, select, textarea {
   font-weight: 800;
   padding: 2px 6px;
   border-radius: 999px;
-  background: #E6F2FF;
-  color: #035EC8;
+  background: #E7F1E8;
+  color: #0E533E;
   text-transform: uppercase;
   margin-bottom: 6px;
   align-self: center;
@@ -994,7 +993,7 @@ input, select, textarea {
 .featured-pass-price {
   font-size: 16px;
   font-weight: 900;
-  color: #062B66;
+  color: #0B4533;
   margin-bottom: 10px;
   letter-spacing: -0.5px;
 }
@@ -1002,9 +1001,9 @@ input, select, textarea {
 .featured-pass-btn {
   width: 100%;
   padding: 8px 0;
-  background: #EFF6FF;
-  color: #062B66;
-  border: 1px solid #CFE5FF;
+  background: #E7F1E8;
+  color: #0B4533;
+  border: 1px solid #DCE5DD;
   border-radius: 12px;
   font-size: 12px;
   font-weight: 700;
@@ -1013,10 +1012,10 @@ input, select, textarea {
 }
 
 .featured-pass-card:hover .featured-pass-btn {
-  background: #0088FF;
+  background: #176B50;
   color: #FFFFFF;
-  border-color: #0088FF;
-  box-shadow: 0 4px 12px rgba(0, 136, 255, 0.3);
+  border-color: #176B50;
+  box-shadow: 0 4px 12px rgba(23, 107, 80, 0.3);
 }
 
 /* --- Manage Passes / Expenses Section --- */
@@ -1138,7 +1137,7 @@ input, select, textarea {
 }
 
 .dock-pill-active {
-  background: linear-gradient(135deg, #0088FF 0%, #035EC8 100%);
+  background: linear-gradient(135deg, #176B50 0%, #0E533E 100%);
   color: #FFFFFF;
   border-radius: var(--radius-pill);
   padding: 10px 18px;
@@ -1148,7 +1147,7 @@ input, select, textarea {
   align-items: center;
   gap: 8px;
   text-decoration: none;
-  box-shadow: 0 4px 18px rgba(0, 136, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: 0 4px 18px rgba(23, 107, 80, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
   white-space: nowrap;
   border: none;
   cursor: pointer;
@@ -1269,9 +1268,9 @@ input, select, textarea {
 }
 
 .capsule-btn.active {
-  background: linear-gradient(135deg, #062B66 0%, #0088FF 100%);
+  background: linear-gradient(135deg, #0B4533 0%, #176B50 100%);
   color: #FFFFFF;
-  box-shadow: 0 4px 14px rgba(0, 136, 255, 0.35);
+  box-shadow: 0 4px 14px rgba(23, 107, 80, 0.35);
 }
 
 .capsule-btn:active {
@@ -1448,7 +1447,7 @@ input, select, textarea {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #062B66 0%, #0088FF 100%);
+  background: linear-gradient(135deg, #0B4533 0%, #176B50 100%);
   color: #FFFFFF;
   display: flex;
   align-items: center;
@@ -1863,7 +1862,7 @@ input, select, textarea {
 }
 
 .btn-success {
-  background: linear-gradient(135deg, #062B66 0%, #0088FF 100%);
+  background: linear-gradient(135deg, #0B4533 0%, #176B50 100%);
   color: #FFFFFF;
 }
 
@@ -1884,13 +1883,13 @@ input, select, textarea {
   width: 60px;
   height: 60px;
   border-radius: 20px;
-  background: linear-gradient(135deg, rgba(0, 136, 255, 0.14) 0%, rgba(6, 43, 102, 0.06) 100%);
-  border: 1.5px solid #BFDBFE;
+  background: linear-gradient(135deg, rgba(23, 107, 80, 0.14) 0%, rgba(11, 69, 51, 0.06) 100%);
+  border: 1.5px solid #D2E4D6;
   display: flex;
   align-items: center;
   justify-content: center;
   margin: 0 auto 16px;
-  box-shadow: 0 8px 24px rgba(0, 136, 255, 0.18);
+  box-shadow: 0 8px 24px rgba(23, 107, 80, 0.18);
   transition: transform 0.2s ease;
 }
 
@@ -1939,9 +1938,9 @@ input, select, textarea {
 }
 
 .auth-input-box:focus-within {
-  border-color: #0088FF;
+  border-color: #176B50;
   background: #FFFFFF;
-  box-shadow: 0 0 0 3.5px rgba(0, 136, 255, 0.16);
+  box-shadow: 0 0 0 3.5px rgba(23, 107, 80, 0.16);
 }
 
 .auth-input-box input {
@@ -1977,7 +1976,7 @@ input, select, textarea {
 .auth-submit-btn {
   width: 100%;
   padding: 14px;
-  background: linear-gradient(135deg, #062B66 0%, #0088FF 100%);
+  background: linear-gradient(135deg, #0B4533 0%, #176B50 100%);
   color: #FFFFFF;
   border-radius: 999px;
   font-size: 15px;
@@ -1985,7 +1984,7 @@ input, select, textarea {
   border: none;
   cursor: pointer;
   margin-top: 10px;
-  box-shadow: 0 4px 16px rgba(0, 136, 255, 0.3);
+  box-shadow: 0 4px 16px rgba(23, 107, 80, 0.3);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1994,7 +1993,7 @@ input, select, textarea {
 }
 
 .auth-submit-btn:hover:not(:disabled) {
-  background: linear-gradient(135deg, #035EC8 0%, #0088FF 100%);
+  background: linear-gradient(135deg, #0E533E 0%, #176B50 100%);
   transform: translateY(-1px);
 }
 
@@ -2021,9 +2020,9 @@ input, select, textarea {
 }
 
 .auth-toast-success {
-  background: #EFF6FF;
-  border: 1px solid #BFDBFE;
-  color: #035EC8;
+  background: #E7F1E8;
+  border: 1px solid #D2E4D6;
+  color: #0E533E;
   padding: 10px 14px;
   border-radius: 12px;
   font-size: 12.5px;
@@ -2048,7 +2047,7 @@ input, select, textarea {
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #062B66 0%, #0088FF 100%);
+  background: linear-gradient(135deg, #0B4533 0%, #176B50 100%);
   color: #FFFFFF;
   display: flex;
   align-items: center;
@@ -2056,7 +2055,7 @@ input, select, textarea {
   font-size: 26px;
   font-weight: 800;
   margin: 0 auto 12px;
-  box-shadow: 0 8px 20px rgba(0, 136, 255, 0.25);
+  box-shadow: 0 8px 20px rgba(23, 107, 80, 0.25);
   border: 3px solid #FFFFFF;
 }
 
@@ -2228,7 +2227,7 @@ input, select, textarea {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #062B66 0%, #0088FF 100%);
+  background: linear-gradient(135deg, #0B4533 0%, #176B50 100%);
   color: #FFFFFF;
   display: flex;
   align-items: center;
@@ -2360,8 +2359,8 @@ input, select, textarea {
   gap: 6px;
   font-size: 11px;
   font-weight: 700;
-  color: #035EC8;
-  background: #EFF6FF;
+  color: #0E533E;
+  background: #E7F1E8;
   padding: 6px 12px;
   border-radius: 999px;
   width: fit-content;
@@ -2370,7 +2369,7 @@ input, select, textarea {
 
 /* --- Passes / Packages Page Styles --- */
 .packages-hero-card {
-  background: linear-gradient(135deg, #062B66 0%, #035EC8 55%, #0088FF 100%);
+  background: linear-gradient(135deg, #0B4533 0%, #0E533E 55%, #176B50 100%);
   border-radius: 28px;
   padding: 24px 22px;
   color: #FFFFFF;
@@ -2527,11 +2526,11 @@ input, select, textarea {
   width: 40px;
   height: 40px;
   border-radius: 14px;
-  background: #EFF6FF;
+  background: #E7F1E8;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #0088FF;
+  color: #176B50;
 }
 
 .pass-tag-pill {
@@ -2582,7 +2581,7 @@ input, select, textarea {
 
 .pass-instant-tag {
   font-size: 11px;
-  color: #035EC8;
+  color: #0E533E;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -2673,7 +2672,7 @@ input, select, textarea {
 }
 
 .checkout-badge {
-  background: #EFF6FF;
+  background: #E7F1E8;
   color: #1D4ED8;
   font-size: 11px;
   font-weight: 700;
@@ -2810,8 +2809,8 @@ input, select, textarea {
 }
 
 .checkout-method-option.selected {
-  border-color: #0088FF;
-  background: #EFF6FF;
+  border-color: #176B50;
+  background: #E7F1E8;
 }
 
 .method-radio {
@@ -2826,14 +2825,14 @@ input, select, textarea {
 }
 
 .checkout-method-option.selected .method-radio {
-  border-color: #0088FF;
+  border-color: #176B50;
 }
 
 .checkout-method-option.selected .radio-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #0088FF;
+  background: #176B50;
 }
 
 .method-details {
@@ -2855,8 +2854,8 @@ input, select, textarea {
 .balance-pill {
   font-size: 12px;
   font-weight: 700;
-  color: #035EC8;
-  background: #E6F2FF;
+  color: #0E533E;
+  background: #E7F1E8;
   padding: 2px 8px;
   border-radius: 6px;
 }
@@ -2907,7 +2906,7 @@ input, select, textarea {
   width: 48px;
   height: 48px;
   border: 4px solid #E2E8F0;
-  border-top-color: #0088FF;
+  border-top-color: #176B50;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
   margin: 0 auto 18px;
@@ -2999,7 +2998,7 @@ input, select, textarea {
 
 .ticket-badge {
   display: inline-block;
-  background: #0088FF;
+  background: #176B50;
   color: #FFFFFF;
   font-size: 11px;
   font-weight: 700;
@@ -3108,7 +3107,7 @@ input, select, textarea {
 /* ── Login View (Flyer Light Blue Theme) ── */
 .sa-login-wrap {
   min-height: 100vh;
-  background: linear-gradient(160deg, #F7FBFF 0%, #E6F2FF 55%, #D5EBFF 100%);
+  background: linear-gradient(160deg, #FAFBFA 0%, #E7F1E8 55%, #D5EBFF 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3122,7 +3121,7 @@ input, select, textarea {
   position: absolute;
   width: 500px;
   height: 500px;
-  background: radial-gradient(circle, rgba(0, 149, 255, 0.16) 0%, rgba(0, 0, 0, 0) 70%);
+  background: radial-gradient(circle, rgba(23, 102, 76, 0.16) 0%, rgba(0, 0, 0, 0) 70%);
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
@@ -3131,13 +3130,13 @@ input, select, textarea {
 
 .sa-login-card {
   background: rgba(255, 255, 255, 0.96);
-  border: 1.5px solid #CFE5FF;
+  border: 1.5px solid #DCE5DD;
   border-radius: 28px;
   padding: 40px 34px 34px;
   width: 100%;
   max-width: 420px;
   text-align: center;
-  box-shadow: 0 20px 50px rgba(6, 43, 102, 0.12);
+  box-shadow: 0 20px 50px rgba(11, 69, 51, 0.12);
   position: relative;
   z-index: 2;
   backdrop-filter: blur(16px);
@@ -3155,25 +3154,25 @@ input, select, textarea {
   width: 68px;
   height: 68px;
   border-radius: 20px;
-  background: #F4F9FF;
-  border: 1.5px solid #CFE5FF;
+  background: #F3F6F2;
+  border: 1.5px solid #DCE5DD;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8px 24px rgba(0, 136, 255, 0.16);
+  box-shadow: 0 8px 24px rgba(23, 107, 80, 0.16);
 }
 
 .sa-login-title {
   font-size: 26px;
   font-weight: 900;
-  color: #062B66;
+  color: #0B4533;
   letter-spacing: -0.4px;
   margin-bottom: 6px;
 }
 
 .sa-login-sub {
   font-size: 13.5px;
-  color: #3B5D94;
+  color: #52645A;
   margin-bottom: 24px;
 }
 
@@ -3189,7 +3188,7 @@ input, select, textarea {
   display: block;
   font-size: 11.5px;
   font-weight: 800;
-  color: #3B5D94;
+  color: #52645A;
   text-transform: uppercase;
   letter-spacing: 0.6px;
   margin-bottom: 7px;
@@ -3198,40 +3197,40 @@ input, select, textarea {
 .sa-input-group input {
   width: 100%;
   padding: 13px 16px;
-  background: #F4F9FF;
+  background: #F3F6F2;
   border: 1.5px solid #BDD9FA;
   border-radius: 12px;
-  color: #062B66;
+  color: #0B4533;
   font-size: 15px;
   font-weight: 600;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .sa-input-group input:focus {
-  border-color: #0088FF;
+  border-color: #176B50;
   background: #FFFFFF;
-  box-shadow: 0 0 0 3px rgba(0, 136, 255, 0.18);
+  box-shadow: 0 0 0 3px rgba(23, 107, 80, 0.18);
   outline: none;
 }
 
 .sa-login-submit {
   width: 100%;
   padding: 14px;
-  background: linear-gradient(90deg, #062B66 0%, #0088FF 100%);
+  background: linear-gradient(90deg, #0B4533 0%, #176B50 100%);
   color: #FFFFFF;
   border: none;
   border-radius: 14px;
   font-size: 15px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 8px 25px rgba(0, 136, 255, 0.28);
+  box-shadow: 0 8px 25px rgba(23, 107, 80, 0.28);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
   margin-top: 10px;
 }
 
 .sa-login-submit:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 30px rgba(0, 136, 255, 0.38);
+  box-shadow: 0 12px 30px rgba(23, 107, 80, 0.38);
 }
 
 .sa-login-footer-info {
@@ -3257,8 +3256,8 @@ input, select, textarea {
   display: flex;
   align-items: flex-start;
   min-height: 100vh;
-  background: linear-gradient(180deg, #F4F9FF 0%, #EAF3FF 100%);
-  color: #062B66;
+  background: linear-gradient(180deg, #F3F6F2 0%, #EAF3FF 100%);
+  color: #0B4533;
   font-family: var(--font);
 }
 
@@ -3269,13 +3268,13 @@ input, select, textarea {
   height: 100vh;
   height: 100dvh;
   width: 270px;
-  background: linear-gradient(180deg, #062B66 0%, #041E4A 100%);
+  background: linear-gradient(180deg, #0B4533 0%, #0F1F19 100%);
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
   border-right: 1px solid rgba(255, 255, 255, 0.1);
   padding: 24px 18px;
-  box-shadow: 4px 0 24px rgba(6, 43, 102, 0.12);
+  box-shadow: 4px 0 24px rgba(11, 69, 51, 0.12);
   transition: width 0.25s ease;
   overflow: hidden;
   z-index: 40;
@@ -3351,7 +3350,7 @@ input, select, textarea {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 6px 18px rgba(0, 149, 255, 0.3);
+  box-shadow: 0 6px 18px rgba(23, 102, 76, 0.3);
 }
 
 .sa-brand-text {
@@ -3427,10 +3426,10 @@ input, select, textarea {
 }
 
 .sa-nav-button.active {
-  background: rgba(0, 149, 255, 0.22);
+  background: rgba(23, 102, 76, 0.22);
   color: #FFFFFF;
   font-weight: 700;
-  box-shadow: inset 3px 0 0 #0095FF;
+  box-shadow: inset 3px 0 0 #17664C;
 }
 
 .sa-nav-icon-wrap {
@@ -3618,10 +3617,10 @@ input, select, textarea {
 
 .sa-kpi-card {
   background: #FFFFFF;
-  border: 1px solid #CFE5FF;
+  border: 1px solid #DCE5DD;
   border-radius: 22px;
   padding: 24px 20px;
-  box-shadow: 0 6px 20px rgba(6, 43, 102, 0.05);
+  box-shadow: 0 6px 20px rgba(11, 69, 51, 0.05);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -3630,14 +3629,14 @@ input, select, textarea {
 
 .sa-kpi-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(6, 43, 102, 0.1);
+  box-shadow: 0 10px 24px rgba(11, 69, 51, 0.1);
 }
 
 .sa-kpi-card.sa-kpi-hero {
-  background: linear-gradient(135deg, #062B66 0%, #035EC8 55%, #0088FF 100%);
+  background: linear-gradient(135deg, #0B4533 0%, #0E533E 55%, #176B50 100%);
   color: #FFFFFF;
   border: none;
-  box-shadow: 0 12px 30px rgba(0, 136, 255, 0.28);
+  box-shadow: 0 12px 30px rgba(23, 107, 80, 0.28);
 }
 
 .sa-kpi-top {
@@ -3735,10 +3734,10 @@ input, select, textarea {
 
 .sa-glass-card {
   background: #FFFFFF;
-  border: 1px solid #CFE5FF;
+  border: 1px solid #DCE5DD;
   border-radius: 24px;
   padding: 26px;
-  box-shadow: 0 6px 20px rgba(6, 43, 102, 0.05);
+  box-shadow: 0 6px 20px rgba(11, 69, 51, 0.05);
 }
 
 .sa-card-header {
@@ -3751,7 +3750,7 @@ input, select, textarea {
 .sa-card-title {
   font-size: 17px;
   font-weight: 800;
-  color: #062B66;
+  color: #0B4533;
   letter-spacing: -0.2px;
 }
 
@@ -3803,8 +3802,8 @@ input, select, textarea {
 }
 
 .sa-velocity-bar-fill.today {
-  background: linear-gradient(180deg, #0095FF 0%, #035EC8 100%);
-  box-shadow: 0 4px 14px rgba(0, 136, 255, 0.35);
+  background: linear-gradient(180deg, #17664C 0%, #0E533E 100%);
+  box-shadow: 0 4px 14px rgba(23, 107, 80, 0.35);
 }
 
 .sa-velocity-bar-label {
@@ -3815,7 +3814,7 @@ input, select, textarea {
 }
 
 .sa-velocity-bar-label.active {
-  color: #0088FF;
+  color: #176B50;
   font-weight: 800;
 }
 
@@ -3975,13 +3974,13 @@ input, select, textarea {
 }
 
 .sa-badge-obsidian {
-  background: #E6F2FF;
-  color: #035EC8;
+  background: #E7F1E8;
+  color: #0E533E;
 }
 
 .sa-badge-purple {
-  background: rgba(0, 136, 255, 0.12);
-  color: #035EC8;
+  background: rgba(23, 107, 80, 0.12);
+  color: #0E533E;
 }
 
 .sa-badge-success {
@@ -4041,7 +4040,7 @@ input, select, textarea {
 }
 
 .sa-color-purple {
-  color: #0088FF;
+  color: #176B50;
 }
 
 .sa-pin-chip {
@@ -4168,7 +4167,7 @@ input, select, textarea {
 
 .sa-btn-primary {
   padding: 12px 22px;
-  background: linear-gradient(135deg, #062B66 0%, #0088FF 100%);
+  background: linear-gradient(135deg, #0B4533 0%, #176B50 100%);
   color: #FFFFFF;
   border-radius: 12px;
   font-size: 14px;
@@ -4179,7 +4178,7 @@ input, select, textarea {
 }
 
 .sa-btn-primary:hover {
-  background: #035EC8;
+  background: #0E533E;
   transform: translateY(-1px);
 }
 
@@ -4284,12 +4283,12 @@ input, select, textarea {
 
 .sa-profile-pill {
   background: #FFFFFF;
-  border: 1px solid #CFE5FF;
+  border: 1px solid #DCE5DD;
   border-radius: 8px;
   padding: 4px 10px;
   font-size: 12px;
   font-weight: 700;
-  color: #035EC8;
+  color: #0E533E;
 }
 
 .sa-offline-troubleshoot-box {
@@ -4366,10 +4365,10 @@ input, select, textarea {
 }
 
 .sa-voucher-card-mini:hover {
-  background: #EFF6FF;
-  border-color: rgba(0, 136, 255, 0.35);
+  background: #E7F1E8;
+  border-color: rgba(23, 107, 80, 0.35);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 136, 255, 0.1);
+  box-shadow: 0 4px 12px rgba(23, 107, 80, 0.1);
 }
 
 .sa-voucher-card-code {
@@ -4383,7 +4382,7 @@ input, select, textarea {
   font-family: 'JetBrains Mono', monospace;
   font-weight: 700;
   font-size: 14px;
-  color: #035EC8;
+  color: #0E533E;
   letter-spacing: 1px;
 }
 
@@ -4409,8 +4408,8 @@ input, select, textarea {
 }
 
 .sa-search-bar:focus-within {
-  border-color: #0088FF;
-  box-shadow: 0 0 0 3px rgba(0, 136, 255, 0.12);
+  border-color: #176B50;
+  box-shadow: 0 0 0 3px rgba(23, 107, 80, 0.12);
 }
 
 .sa-search-bar input {
@@ -4429,8 +4428,8 @@ input, select, textarea {
 
 /* ── Inline Edit Panel ── */
 .sa-inline-edit-panel {
-  background: linear-gradient(135deg, #EFF6FF 0%, #FFF 100%);
-  border: 1px solid #BFDBFE;
+  background: linear-gradient(135deg, #E7F1E8 0%, #FFF 100%);
+  border: 1px solid #D2E4D6;
   border-radius: 16px;
   padding: 20px;
   margin: 16px 0;
@@ -4439,7 +4438,7 @@ input, select, textarea {
 .sa-inline-edit-panel h4 {
   font-size: 15px;
   font-weight: 700;
-  color: #062B66;
+  color: #0B4533;
   margin-bottom: 16px;
 }
 
@@ -4502,7 +4501,7 @@ input, select, textarea {
   width: 24px;
   height: 24px;
   border: 3px solid var(--border-light);
-  border-top-color: #0088FF;
+  border-top-color: #176B50;
   border-radius: 50%;
   animation: sa-spin 0.7s linear infinite;
   margin: 0 auto 12px;
@@ -4567,9 +4566,9 @@ input, select, textarea {
 }
 
 .sa-field-box select:focus {
-  border-color: #0088FF;
+  border-color: #176B50;
   outline: none;
-  box-shadow: 0 0 0 3px rgba(0, 136, 255, 0.12);
+  box-shadow: 0 0 0 3px rgba(23, 107, 80, 0.12);
 }
 
 /* ── Responsive Rules ── */
@@ -4702,8 +4701,8 @@ input, select, textarea {
 .notif-unread-badge {
   font-size: 11px;
   font-weight: 700;
-  background: var(--accent-surface, #EFF6FF);
-  color: var(--primary, #0088FF);
+  background: var(--accent-surface, #E7F1E8);
+  color: var(--primary, #176B50);
   padding: 3px 10px;
   border-radius: 99px;
 }
@@ -4828,7 +4827,7 @@ input, select, textarea {
 
 /* ── Branding Preview Card ── */
 .sa-branding-preview {
-  background: var(--card-gradient, linear-gradient(135deg, #062B66, #0088FF));
+  background: var(--card-gradient, linear-gradient(135deg, #0B4533, #176B50));
   border-radius: 20px;
   padding: 24px;
   color: #FFF;
@@ -5269,9 +5268,9 @@ input, select, textarea {
 
 .sa-subtab-btn.active {
   color: #FFFFFF;
-  background: linear-gradient(135deg, #062B66 0%, #0088FF 100%);
+  background: linear-gradient(135deg, #0B4533 0%, #176B50 100%);
   border-color: rgba(255, 255, 255, 0.25);
-  box-shadow: 0 4px 18px rgba(0, 136, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: 0 4px 18px rgba(23, 107, 80, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
   font-weight: 700;
 }
 
@@ -5322,14 +5321,14 @@ input, select, textarea {
 }
 
 [data-theme="light"] .sa-subtab-btn:hover {
-  color: #035EC8;
-  background: #EFF6FF;
-  border-color: #BFDBFE;
+  color: #0E533E;
+  background: #E7F1E8;
+  border-color: #D2E4D6;
 }
 
 [data-theme="light"] .sa-subtab-btn.active {
   color: #FFFFFF;
-  background: linear-gradient(135deg, #062B66 0%, #0088FF 100%);
+  background: linear-gradient(135deg, #0B4533 0%, #176B50 100%);
   border-color: transparent;
 }
 
@@ -5688,7 +5687,7 @@ input, select, textarea {
 
 .sa-history-cat-mikrotik-config {
   background: rgba(59, 130, 246, 0.15);
-  color: #60a5fa;
+  color: #91C1A3;
   border: 1px solid rgba(59, 130, 246, 0.3);
 }
 
@@ -5723,7 +5722,7 @@ input, select, textarea {
 
 .sa-history-act-update {
   background: rgba(59, 130, 246, 0.12);
-  color: #93c5fd;
+  color: #A9D4B2;
 }
 
 .sa-history-act-push {
@@ -6214,8 +6213,8 @@ input, select, textarea {
   --ux-border-strong: #B9D4F8;
   --ux-text: #0A2558;
   --ux-text-muted: #52678A;
-  --ux-accent: #0088FF;
-  --ux-accent-soft: rgba(0, 136, 255, 0.1);
+  --ux-accent: #176B50;
+  --ux-accent-soft: rgba(23, 107, 80, 0.1);
   --ux-green: #10B981;
   --ux-green-soft: rgba(16, 185, 129, 0.12);
   --ux-amber: #D97706;
@@ -6226,7 +6225,7 @@ input, select, textarea {
   background: var(--ux-bg);
   border: 1px solid var(--ux-border);
   border-radius: 20px;
-  box-shadow: 0 6px 24px rgba(6, 43, 102, 0.05);
+  box-shadow: 0 6px 24px rgba(11, 69, 51, 0.05);
   color: var(--ux-text);
   overflow: hidden;
   margin: 14px 0;
@@ -6394,7 +6393,7 @@ input, select, textarea {
 .ux-tab.active {
   background: var(--ux-bg);
   color: var(--ux-text);
-  box-shadow: 0 2px 8px rgba(6, 43, 102, 0.08);
+  box-shadow: 0 2px 8px rgba(11, 69, 51, 0.08);
 }
 
 .ux-choice-grid {
@@ -6495,14 +6494,14 @@ input, select, textarea {
 }
 
 .ux-btn-primary {
-  background: linear-gradient(135deg, #062B66 0%, #0088FF 100%);
+  background: linear-gradient(135deg, #0B4533 0%, #176B50 100%);
   color: #FFFFFF;
-  box-shadow: 0 4px 12px rgba(0, 136, 255, 0.22);
+  box-shadow: 0 4px 12px rgba(23, 107, 80, 0.22);
 }
 
 .ux-btn-primary:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(0, 136, 255, 0.3);
+  box-shadow: 0 6px 16px rgba(23, 107, 80, 0.3);
 }
 
 .ux-btn-secondary {
@@ -6662,7 +6661,7 @@ input, select, textarea {
 .ux-progress-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #0088FF, #10B981);
+  background: linear-gradient(90deg, #176B50, #10B981);
   transition: width 0.3s ease;
 }
 
@@ -6686,7 +6685,7 @@ input, select, textarea {
 }
 
 .ux-switch.on {
-  background: #0088FF;
+  background: #176B50;
 }
 
 .ux-switch.on.amber {

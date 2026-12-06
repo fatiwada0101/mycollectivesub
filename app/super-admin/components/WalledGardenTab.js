@@ -453,9 +453,9 @@ export default function WalledGardenTab({
 
             {/* Master Activation Banner */}
             <div className="sa-glass-card" style={{
-              background: 'linear-gradient(135deg, #062B66 0%, #035EC8 100%)',
-              border: '1px solid #0088FF',
-              boxShadow: '0 8px 32px rgba(0, 136, 255, 0.22)',
+              background: 'linear-gradient(135deg, #0B4533 0%, #0E533E 100%)',
+              border: '1px solid #176B50',
+              boxShadow: '0 8px 32px rgba(23, 107, 80, 0.22)',
               marginBottom: 20,
             }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
@@ -465,7 +465,7 @@ export default function WalledGardenTab({
                     <h3 className="sa-card-title" style={{ color: '#FFFFFF', fontSize: 18 }}>All-in-One Walled Garden &amp; Free Banking</h3>
                     <span className="sa-badge" style={{ fontSize: 11, background: 'rgba(255,255,255,0.2)', color: '#FFFFFF' }}>Active on Router: {walledGardenEntries.length}</span>
                   </div>
-                  <p className="sa-card-sub" style={{ color: '#E0F2FE', maxWidth: 680 }}>
+                  <p className="sa-card-sub" style={{ color: '#E6F4EA', maxWidth: 680 }}>
                     Enable all Nigerian commercial banks, digital fintechs (OPay, PalmPay, Moniepoint, Kuda), payment switches (Paystack, Flutterwave, Interswitch, Remita), and hidden 3D Secure / ACS verification links (Mastercard, Visa, Verve, CardinalCommerce) so all users can make payments and use bank apps freely before Wi-Fi login.
                   </p>
                 </div>
@@ -478,7 +478,7 @@ export default function WalledGardenTab({
                       fontWeight: 800,
                       borderRadius: 12,
                       background: '#FFFFFF',
-                      color: '#062B66',
+                      color: '#0B4533',
                       border: '1px solid rgba(255, 255, 255, 0.45)',
                       cursor: 'pointer',
                       display: 'flex',

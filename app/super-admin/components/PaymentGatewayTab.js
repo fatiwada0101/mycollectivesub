@@ -1,6 +1,9 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+
 export default function PaymentGatewayTab({
+  adminHeaders,
   activeGateway,
   setActiveGateway,
   saveActiveGateway,
@@ -14,6 +17,42 @@ export default function PaymentGatewayTab({
   setWebhookCopied,
   showToast,
 }) {
+  const [billstack, setBillstack] = useState(null);
+  const [billstackEnabled, setBillstackEnabled] = useState(false);
+  const [billstackSaving, setBillstackSaving] = useState(false);
+  const [billstackError, setBillstackError] = useState('');
+  const [webhookUrl, setWebhookUrl] = useState('/api/webhook/billstack');
+
+  useEffect(() => {
+    const abort = new AbortController();
+    setWebhookUrl(`${window.location.origin}/api/webhook/billstack`);
+    fetch('/api/super-admin/billstack', { headers: adminHeaders(), signal: abort.signal }).then(async response => {
+      if (!response.ok) throw new Error('Could not load BillStack settings.');
+      const settings = await response.json();
+      if (abort.signal.aborted) return;
+      setBillstack(settings);
+      setBillstackEnabled(settings.enabled);
+      setBillstackError('');
+    }).catch(error => { if (!abort.signal.aborted) setBillstackError(error.message); });
+    return () => abort.abort();
+  }, [adminHeaders]);
+
+  async function saveBillstack() {
+    setBillstackSaving(true);
+    setBillstackError('');
+    try {
+      const response = await fetch('/api/super-admin/billstack', {
+        method: 'POST', headers: adminHeaders(), body: JSON.stringify({ enabled: billstackEnabled }),
+      });
+      const settings = await response.json();
+      if (!response.ok) throw new Error(settings.error || 'Could not save BillStack settings.');
+      setBillstack(settings);
+      setBillstackEnabled(settings.enabled);
+      showToast(`BillStack checkout ${settings.enabled ? 'enabled' : 'disabled'}.`);
+    } catch (error) { setBillstackError(error.message); }
+    finally { setBillstackSaving(false); }
+  }
+
   return (
     <div className="sa-tab-body">
 
@@ -96,6 +135,38 @@ export default function PaymentGatewayTab({
         </div>
       </div>
 
+      <section className="sa-glass-card" style={{ marginTop: 24 }} aria-labelledby="sa-billstack-title">
+        <div className="sa-card-header">
+          <div>
+            <h3 id="sa-billstack-title" className="sa-card-title">BillStack Integration</h3>
+            <p className="sa-card-sub">Bank transfers for Nigerian voucher purchases in the public market</p>
+          </div>
+          {billstack && <span className={`sa-badge ${billstack.enabled ? 'sa-badge-green' : 'sa-badge-purple'}`}>
+            {billstack.enabled ? 'Enabled' : 'Disabled'}
+          </span>}
+        </div>
+        {billstackError && <p role="alert" className="an-form-error">{billstackError}</p>}
+        {!billstack && !billstackError && <p role="status" className="sa-card-sub">Loading BillStack settings…</p>}
+        {billstack && <>
+          <p className="sa-card-sub">{billstack.configured ? `Server credentials configured · Bank ${billstack.bank}` : 'Configure the BillStack secret and supported bank in the server environment.'}</p>
+          <label className="an-checkbox" style={{ marginTop: 12 }}>
+            <input type="checkbox" checked={billstackEnabled} onChange={event => setBillstackEnabled(event.target.checked)} disabled={!billstack.configured || billstackSaving} />
+            <span>Enable BillStack for Nigerian voucher checkout</span>
+          </label>
+          <button type="button" className="sa-btn-primary" style={{ marginTop: 12 }} disabled={!billstack.configured || billstackSaving || billstackEnabled === billstack.enabled} onClick={saveBillstack}>Save BillStack settings</button>
+        </>}
+        <div style={{ marginTop: 16 }}>
+          <div className="sa-card-sub">Webhook URL for BillStack → Developer → Webhooks</div>
+          <div className="sa-webhook-url-box">
+            <code>{webhookUrl}</code>
+            <button type="button" className="sa-webhook-copy-btn" onClick={async () => {
+              try { await navigator.clipboard.writeText(webhookUrl); showToast('BillStack webhook URL copied.'); }
+              catch { showToast('Copy the BillStack webhook URL from the field.'); }
+            }}>Copy</button>
+          </div>
+        </div>
+      </section>
+
       {/* ═══ FLUTTERWAVE CONFIGURATION ═══ */}
       <div className="sa-glass-card" style={{ marginTop: 24 }}>
         <div className="sa-card-header">
@@ -158,7 +229,7 @@ export default function PaymentGatewayTab({
           </label>
 
           {flutterwaveForm.pass_fee_to_customer ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', padding: '10px 14px', borderRadius: '12px', background: 'rgba(0, 136, 255, 0.08)', border: '1px solid rgba(0, 136, 255, 0.25)', fontSize: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', padding: '10px 14px', borderRadius: '12px', background: 'rgba(23, 107, 80, 0.08)', border: '1px solid rgba(23, 107, 80, 0.25)', fontSize: '12px' }}>
               <span style={{ fontWeight: 700 }}>Gateway Fee % (incl. 7.5% VAT):</span>
               <input
                 type="number"
@@ -167,7 +238,7 @@ export default function PaymentGatewayTab({
                 step="0.05"
                 value={flutterwaveForm.fee_percent ?? 2.15}
                 onChange={e => setFlutterwaveForm({ ...flutterwaveForm, fee_percent: parseFloat(e.target.value) || 0 })}
-                style={{ width: '90px', padding: '6px 10px', borderRadius: '8px', border: '1px solid rgba(0,136,255,0.35)', fontWeight: 700 }}
+                style={{ width: '90px', padding: '6px 10px', borderRadius: '8px', border: '1px solid rgba(23, 107, 80,0.35)', fontWeight: 700 }}
               />
               <span style={{ opacity: 0.8 }}>
                 Example: ₦100 plan → customer pays ₦{100 + Math.min(Math.ceil(100 / (1 - Math.min(10, Math.max(0, Number(flutterwaveForm.fee_percent ?? 2.15))) / 100)) - 100, 2150)} and receives full ₦100 pass/wallet credit.

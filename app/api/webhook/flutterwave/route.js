@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server.js';
+import { confirmMarketOrder } from '@/lib/market-checkout.js';
 import { supabaseAdmin, broadcastWalletUpdate } from '@/lib/supabase-server.js';
 import { rateLimitWebhook } from '@/lib/rate-limit.js';
 import { fulfillVerifiedFlutterwaveVoucher } from '@/lib/flutterwave-fulfill.js';
@@ -148,6 +149,7 @@ export async function POST(request) {
     }
 
     let eventData = rawEventData;
+    let authoritativePayment;
     if (secretKey && rawEventData?.id && typeof fetch === 'function') {
       try {
         const verifyRes = await fetch(`https://api.flutterwave.com/v3/transactions/${encodeURIComponent(String(rawEventData.id))}/verify`, {
@@ -163,6 +165,7 @@ export async function POST(request) {
           console.warn('Webhook Flutterwave API verify rejected transaction');
           return NextResponse.json({ status: 'error', message: 'Transaction could not be verified with Flutterwave' }, { status: 400 });
         }
+        authoritativePayment = verifyJson.data;
         eventData = {
           ...rawEventData,
           ...verifyJson.data,
@@ -175,6 +178,11 @@ export async function POST(request) {
     }
 
     const txRef = (eventData.tx_ref || '').trim();
+    if (txRef.startsWith('AN-MKT-')) {
+      const settled = await confirmMarketOrder(txRef, { verified: authoritativePayment });
+      return NextResponse.json({ status: settled ? 'success' : 'pending' }, { status: settled ? 200 : 503 });
+    }
+    if (txRef.startsWith('AN-OP-')) return NextResponse.json({ status: 'ignored', reason: 'separate checkout' });
     const status = (eventData.status || '').toLowerCase();
     const amount = resolveFlutterwaveWalletCredit(eventData);
     const currency = (eventData.currency || 'NGN').toUpperCase();

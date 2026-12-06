@@ -213,6 +213,9 @@ export async function POST(request) {
     const flwTx = verifiedFlw.data || {};
     const flwMeta = flwTx.meta || {};
     const effectiveTxRef = tx_ref || flwTx.tx_ref || null;
+    if (/^AN-(?:OP|MKT)-/.test(String(flwTx.tx_ref || effectiveTxRef || ''))) {
+      return NextResponse.json({ error: 'This payment belongs to a different checkout.' }, { status: 400 });
+    }
     const flwMetaType = String(flwMeta.type || '').toLowerCase();
     if (
       effectiveTxRef?.startsWith('FLW_TOPUP_') ||

@@ -403,7 +403,7 @@ export default function VoucherPrintModal({
                     padding: '2px 8px',
                     borderRadius: 99,
                     background: isLandscape ? 'rgba(59, 130, 246, 0.2)' : 'rgba(16, 185, 129, 0.2)',
-                    color: isLandscape ? '#60A5FA' : '#34D399',
+                    color: isLandscape ? '#91C1A3' : '#34D399',
                     border: `1px solid ${isLandscape ? 'rgba(59, 130, 246, 0.3)' : 'rgba(16, 185, 129, 0.3)'}`,
                   }}
                 >

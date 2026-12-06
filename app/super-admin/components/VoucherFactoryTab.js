@@ -501,7 +501,7 @@ export default function VoucherFactoryTab({
                             padding: '2px 6px',
                             borderRadius: 4,
                             background: activeTargetRouter.connection_mode === 'polling' ? 'rgba(234, 179, 8, 0.15)' : 'rgba(59, 130, 246, 0.15)',
-                            color: activeTargetRouter.connection_mode === 'polling' ? '#FACC15' : '#60A5FA',
+                            color: activeTargetRouter.connection_mode === 'polling' ? '#FACC15' : '#91C1A3',
                             fontWeight: 700,
                             textTransform: 'uppercase',
                           }}>
@@ -749,7 +749,7 @@ export default function VoucherFactoryTab({
                   </div>
 
                   <div className="sa-plan-form-footer" style={{ marginTop: 18, justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700, color: '#062B66', cursor: 'pointer' }}>
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700, color: '#0B4533', cursor: 'pointer' }}>
                       <input
                         type="checkbox"
                         checked={!!voucherGen.add_to_fallback}

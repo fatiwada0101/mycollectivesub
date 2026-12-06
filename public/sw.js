@@ -2,6 +2,7 @@
 const CACHE_NAME = 'asuk-wifi-cache-v2';
 const PRECACHE_ASSETS = [
   '/',
+  '/dashboard',
   '/offline.html',
   '/manifest.webmanifest',
   '/vouchers',

@@ -44,13 +44,31 @@ export async function POST(request) {
 
     const body = await request.json().catch(() => ({}));
     const mode = body.mode === 'local_connector' ? 'local_connector' : 'bootstrap_script';
-    const routerName = String(body.router_name || body.name || '').trim();
-    const identity = String(body.identity || routerName).trim();
-    const locationId = body.location_id || null;
-    const dnsName = String(body.dns_name || 'hotspot.mycollectivesub.net').trim();
-    const apiUsername = String(body.api_username || 'mycollectivesub').trim();
-    const apiPassword = String(body.api_password || '').trim() || generateApiPassword(20);
-    const pollingSecret = generateBootstrapToken().slice(0, 48);
+    const existingRouterId = typeof body.router_id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.router_id.trim())
+      ? body.router_id.trim()
+      : null;
+
+    let existingRouter = null;
+    if (existingRouterId) {
+      const { data: found, error: findErr } = await supabaseAdmin
+        .from('routers')
+        .select('*')
+        .eq('id', existingRouterId)
+        .maybeSingle();
+      if (findErr) throw findErr;
+      if (!found) {
+        return NextResponse.json({ success: false, error: 'Router not found' }, { status: 404 });
+      }
+      existingRouter = found;
+    }
+
+    const routerName = String(body.router_name || body.name || existingRouter?.name || '').trim();
+    const identity = String(body.identity || existingRouter?.identity || routerName).trim();
+    const locationId = body.location_id !== undefined ? (body.location_id || null) : (existingRouter?.location_id || null);
+    const dnsName = String(body.dns_name || existingRouter?.dns_name || 'hotspot.mycollectivesub.net').trim();
+    const apiUsername = String(body.api_username || existingRouter?.username || 'mycollectivesub').trim();
+    const apiPassword = String(body.api_password || existingRouter?.password || '').trim() || generateApiPassword(20);
+    const pollingSecret = existingRouter?.polling_secret || generateBootstrapToken().slice(0, 48);
 
     if (!routerName) {
       return NextResponse.json({ success: false, error: 'router_name is required' }, { status: 400 });
@@ -192,33 +210,67 @@ export async function POST(request) {
     const tokenHash = hashBootstrapToken(rawToken);
     const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
 
-    const { data: pendingRouter, error: pendingErr } = await supabaseAdmin
-      .from('routers')
-      .insert({
-        name: routerName,
-        identity,
-        location_id: locationId,
-        connection_mode: 'direct',
-        ip_address: hub?.public_ip || null,
-        port: Number(slot?.external_port) || 443,
-        username: apiUsername,
-        password: apiPassword,
-        use_ssl: true,
-        dns_name: dnsName,
-        hotspot_server_name: 'hotspot1',
-        status: 'offline',
-        is_active: true,
-        vps_hub_id: hub?.id || null,
-        wg_tunnel_ip: slot?.wg_tunnel_ip || null,
-        polling_secret: pollingSecret,
-        onboarding_status: 'pending_bootstrap',
-        bootstrap_token_hash: tokenHash,
-        bootstrap_expires_at: expiresAt,
-      })
-      .select()
-      .single();
-
-    if (pendingErr) throw pendingErr;
+    let pendingRouter = null;
+    if (existingRouter) {
+      const { data: updatedRouter, error: updErr } = await supabaseAdmin
+        .from('routers')
+        .update({
+          name: routerName,
+          identity,
+          location_id: locationId,
+          connection_mode: 'direct',
+          ip_address: hub?.public_ip || null,
+          port: Number(slot?.external_port) || 443,
+          username: apiUsername,
+          password: apiPassword,
+          use_ssl: true,
+          dns_name: dnsName,
+          hotspot_server_name: existingRouter.hotspot_server_name || 'hotspot1',
+          status: 'offline',
+          is_active: true,
+          vps_hub_id: hub?.id || null,
+          wg_tunnel_ip: slot?.wg_tunnel_ip || null,
+          wg_public_key: null,
+          polling_secret: pollingSecret,
+          onboarding_status: 'pending_bootstrap',
+          bootstrap_token_hash: tokenHash,
+          bootstrap_expires_at: expiresAt,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', existingRouter.id)
+        .select()
+        .single();
+      if (updErr) throw updErr;
+      pendingRouter = updatedRouter;
+    } else {
+      const { data: insertedRouter, error: pendingErr } = await supabaseAdmin
+        .from('routers')
+        .insert({
+          name: routerName,
+          identity,
+          location_id: locationId,
+          connection_mode: 'direct',
+          ip_address: hub?.public_ip || null,
+          port: Number(slot?.external_port) || 443,
+          username: apiUsername,
+          password: apiPassword,
+          use_ssl: true,
+          dns_name: dnsName,
+          hotspot_server_name: 'hotspot1',
+          status: 'offline',
+          is_active: true,
+          vps_hub_id: hub?.id || null,
+          wg_tunnel_ip: slot?.wg_tunnel_ip || null,
+          polling_secret: pollingSecret,
+          onboarding_status: 'pending_bootstrap',
+          bootstrap_token_hash: tokenHash,
+          bootstrap_expires_at: expiresAt,
+        })
+        .select()
+        .single();
+      if (pendingErr) throw pendingErr;
+      pendingRouter = insertedRouter;
+    }
 
     const baseUrl = resolvePublicBaseUrl(request);
     const preserveExisting = body.preserve_existing !== false;

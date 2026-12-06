@@ -1,9 +1,11 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { THEME_PALETTES, useBranding } from '../context/BrandingContext';
 import { BrandEmblem } from '../components/BrandMark';
+import { PlatformWordmark } from '../components/PlatformShell';
 import {
   TrendingUpIcon,
   WifiIcon,
@@ -59,10 +61,12 @@ import AnalyticsTab from './components/AnalyticsTab';
 import TenantsTab from './components/TenantsTab';
 import UsersTab from './components/UsersTab';
 import SetupDocsTab from './components/SetupDocsTab';
+import OperatorSettingsTab from './components/OperatorSettingsTab';
+import MarketSettlementsTab from './components/MarketSettlementsTab';
 
 
 const TABS = [
-  { id: 'dashboard', label: 'Dashboard', icon: TrendingUpIcon },
+  { id: 'dashboard', label: 'Overview', icon: TrendingUpIcon },
   { id: 'finance', label: 'Finance & Ledger', icon: WalletIcon },
   { id: 'users', label: 'Customers & Wallets', icon: UsersIcon },
   { id: 'analytics', label: 'Analytics & BI', icon: TrendingUpIcon },
@@ -85,6 +89,16 @@ const TABS = [
   { id: 'history', label: 'Change History', icon: ClockIcon },
   { id: 'setup-docs', label: 'Setup & Docs', icon: ServerIcon },
   { id: 'database', label: 'Database & Schema', icon: DatabaseIcon },
+  { id: 'operator-settings', label: 'Operator Payments', icon: WalletIcon },
+  { id: 'market-settlements', label: 'Market Settlements', icon: WalletIcon },
+  { id: 'developer', label: 'Developer API', icon: NetworkIcon },
+];
+
+const TAB_GROUPS = [
+  { name: 'Workspace', tabs: ['dashboard', 'locations', 'vouchers', 'developer', 'resellers', 'finance'] },
+  { name: 'Network', tabs: ['mikrotik', 'network', 'sessions', 'router-users', 'profiles', 'walled-garden'] },
+  { name: 'Commerce', tabs: ['plans', 'fallback-vouchers', 'users', 'analytics', 'payments', 'operator-settings', 'market-settlements', 'tickets'] },
+  { name: 'Settings', tabs: ['branding', 'login-design', 'tenants', 'history', 'setup-docs', 'database'] },
 ];
 
 export default function SuperAdminPage() {
@@ -102,6 +116,7 @@ export default function SuperAdminPage() {
 
   // UI
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [workspaceSearch, setWorkspaceSearch] = useState('');
   const [toast, setToast] = useState('');
   const [loading, setLoading] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -145,7 +160,7 @@ export default function SuperAdminPage() {
 
   // Branding
   const [brandingForm, setBrandingForm] = useState({
-    app_name: 'MyCollectiveSub', logo_url: '', theme: 'royalblue', app_url: '',
+    app_name: 'African Network', logo_url: '', theme: 'forest', app_url: '',
   });
 
   const [webhookCopied, setWebhookCopied] = useState(false);
@@ -438,7 +453,11 @@ export default function SuperAdminPage() {
         if (s.flutterwave) setFlutterwaveForm(prev => ({ ...prev, ...s.flutterwave }));
         if (s.monnify) setMonnifyForm(prev => ({ ...prev, ...s.monnify }));
         if (s.payment_gateway) setActiveGateway(s.payment_gateway.active || 'flutterwave');
-        if (s.branding) setBrandingForm(prev => ({ ...prev, ...s.branding }));
+        if (s.branding) setBrandingForm(prev => ({
+          ...prev,
+          ...s.branding,
+          theme: s.branding.theme === 'royalblue' ? 'forest' : s.branding.theme || prev.theme,
+        }));
         if (s.hotspot_settings) setHotspotSettings(prev => ({ ...prev, ...s.hotspot_settings }));
         if (s.polling_config) setPollingConfig(prev => ({ ...prev, ...s.polling_config }));
       }
@@ -2095,6 +2114,15 @@ export default function SuperAdminPage() {
   });
 
   const maxDayRevenue = stats.dailySales.reduce((max, d) => Math.max(max, d.revenue), 100);
+  const activeTabLabel = TABS.find(tab => tab.id === activeTab)?.label;
+  const searchTerm = workspaceSearch.trim().toLowerCase();
+  const matchingTabs = new Set(TABS.filter(tab => `${tab.label} ${tab.id}`.toLowerCase().includes(searchTerm)).map(tab => tab.id));
+
+  function openWorkspaceTab(id) {
+    setActiveTab(id);
+    setSidebarOpen(false);
+    setWorkspaceSearch('');
+  }
 
   // ═══════════════════════════════════════════════════════════
   // LOGIN SCREEN
@@ -2109,7 +2137,7 @@ export default function SuperAdminPage() {
             </div>
             <span className="sa-badge sa-badge-obsidian">Super Admin Gateway</span>
           </div>
-          <h1 className="sa-login-title">MYCOLLECTIVE<span style={{ color: '#0095FF' }}>SUB</span></h1>
+          <h1 className="sa-login-title">African Network</h1>
           <p className="sa-login-sub">MikroTik RouterOS &amp; Hotspot Administration</p>
           {authError && <div className="sa-error-alert">{authError}</div>}
           <form onSubmit={handleLogin} className="sa-login-form">
@@ -2144,18 +2172,10 @@ export default function SuperAdminPage() {
       {/* Sidebar */}
       <aside className={`sa-sidebar ${sidebarOpen ? 'open' : ''} ${sidebarCollapsed ? 'collapsed' : ''}`}>
         <div className="sa-brand-section">
-          <div className="sa-brand-icon-box">
-            <BrandEmblem size={26} />
-          </div>
-          {!sidebarCollapsed && (
-            <div className="sa-brand-text">
-              <span className="sa-brand-name">MyCollectiveSub</span>
-              <span className="sa-brand-badge">Super Admin</span>
-            </div>
-          )}
+          {!sidebarCollapsed && <PlatformWordmark />}
           <button className="sa-collapse-btn" onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#CBD5E1" strokeWidth="2">
+            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               {sidebarCollapsed
                 ? <polyline points="9 18 15 12 9 6" />
                 : <polyline points="15 18 9 12 15 6" />}
@@ -2163,26 +2183,31 @@ export default function SuperAdminPage() {
           </button>
         </div>
 
-        <nav className="sa-nav-menu">
-          {TABS.map(tab => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
+        <nav className="sa-nav-menu" aria-label="Workspace navigation">
+          {TAB_GROUPS.map(group => {
+            const tabs = group.tabs.filter(id => matchingTabs.has(id));
+            if (!tabs.length) return null;
             return (
-              <button key={tab.id} className={`sa-nav-button ${active ? 'active' : ''}`}
-                onClick={() => { setActiveTab(tab.id); setSidebarOpen(false); }}>
-                <div className="sa-nav-icon-wrap">
-                  <Icon size={18} color={active ? '#0095FF' : '#CBD5E1'} />
-                </div>
-                <span className="sa-nav-label">{tab.label}</span>
-                {tab.id === 'sessions' && sessions.length > 0 && (
-                  <span className="sa-nav-pill-count">{sessions.length}</span>
-                )}
-                {tab.id === 'router-users' && routerUsers.length > 0 && (
-                  <span className="sa-nav-pill-count">{routerUsers.length}</span>
-                )}
-              </button>
+              <div key={group.name} className="sa-nav-group">
+                <p className="sa-workspace-group">{group.name}</p>
+                {tabs.map(id => {
+                  const { label, icon: Icon } = TABS.find(tab => tab.id === id);
+                  const active = activeTab === id;
+                  return (
+                    <button type="button" key={id} className={`sa-nav-button ${active ? 'active' : ''}`}
+                      aria-current={active ? 'page' : undefined} aria-label={label} title={label}
+                      onClick={() => openWorkspaceTab(id)}>
+                      <span className="sa-nav-icon-wrap"><Icon size={17} /></span>
+                      <span className="sa-nav-label">{label}</span>
+                      {id === 'sessions' && sessions.length > 0 && <span className="sa-nav-pill-count">{sessions.length}</span>}
+                      {id === 'router-users' && routerUsers.length > 0 && <span className="sa-nav-pill-count">{routerUsers.length}</span>}
+                    </button>
+                  );
+                })}
+              </div>
             );
           })}
+          {matchingTabs.size === 0 && <p className="sa-workspace-group">No tools found</p>}
         </nav>
 
         <div className="sa-sidebar-bottom">
@@ -2201,13 +2226,24 @@ export default function SuperAdminPage() {
 
       {/* Main */}
       <main className="sa-main-content">
+        <div className="sa-workspace-path">
+          <span>Workspace / <strong>{activeTabLabel}</strong></span>
+          <form className="sa-workspace-search" role="search" onSubmit={event => {
+            event.preventDefault();
+            const firstMatch = TAB_GROUPS.flatMap(group => group.tabs).find(id => matchingTabs.has(id));
+            if (searchTerm && firstMatch) openWorkspaceTab(firstMatch);
+          }}>
+            <SearchIcon size={15} />
+            <input type="search" aria-label="Search workspace tools" placeholder="Search tools" value={workspaceSearch} onChange={event => setWorkspaceSearch(event.target.value)} />
+          </form>
+        </div>
         <header className="sa-header-bar">
           <div className="sa-header-left">
-            <button className="sa-mobile-menu-btn" onClick={() => setSidebarOpen(true)}>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#121217" strokeWidth="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <button className="sa-mobile-menu-btn" aria-label="Open workspace navigation" onClick={() => setSidebarOpen(true)}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
             </button>
-            <h1 className="sa-page-title">{TABS.find(t => t.id === activeTab)?.label}</h1>
-            <p className="sa-page-subtitle">Real-time Hotspot &amp; Network Analytics</p>
+            <h1 className="sa-page-title">{activeTabLabel}</h1>
+            {activeTab === 'dashboard' && <p className="sa-page-subtitle">Live hotspot and network activity</p>}
           </div>
           <div className="sa-header-right">
             {/* Global Multi-Router Target Selector */}
@@ -2217,8 +2253,8 @@ export default function SuperAdminPage() {
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
-                background: 'rgba(255, 255, 255, 0.05)',
-                border: '1px solid rgba(255, 255, 255, 0.12)',
+                background: 'var(--an-panel)',
+                border: '1px solid var(--an-border)',
                 borderRadius: '10px',
                 padding: '4px 10px',
               }}
@@ -2253,14 +2289,14 @@ export default function SuperAdminPage() {
               </select>
             </div>
 
-            <button className="sa-action-btn sa-btn-outline" onClick={toggleMode} title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}>
-              <span>{isDark ? '🌙 Dark' : '☀️ Light'}</span>
+            <button className="sa-action-btn sa-btn-outline" onClick={toggleMode} aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}>
+              <i className="sa-theme-symbol" aria-hidden="true">{isDark ? '🌙' : '☀️'}</i><span>{isDark ? 'Dark' : 'Light'}</span>
             </button>
-            <button className="sa-action-btn sa-btn-outline" onClick={() => router.push('/')} title="User App">
-              <WifiIcon size={16} color="#121217" /><span>User App</span>
+            <button className="sa-action-btn sa-btn-outline" onClick={() => router.push('/dashboard')} aria-label="Open user app">
+              <WifiIcon size={16} /><span>User App</span>
             </button>
-            <button className="sa-action-btn sa-btn-refresh" onClick={fetchCoreData} disabled={loading}>
-              <RefreshIcon size={16} color="#34A853" /><span>{loading ? 'Syncing...' : 'Refresh'}</span>
+            <button className="sa-action-btn sa-btn-refresh" onClick={fetchCoreData} disabled={loading} aria-label="Refresh workspace">
+              <RefreshIcon size={16} /><span>{loading ? 'Syncing...' : 'Refresh'}</span>
             </button>
             <div className="sa-admin-avatar-pill">
               <span className="sa-admin-avatar">A</span>
@@ -2277,7 +2313,7 @@ export default function SuperAdminPage() {
             routerUsers={routerUsers}
             maxDayRevenue={maxDayRevenue}
             plans={plans}
-            setActiveTab={setActiveTab}
+            setActiveTab={openWorkspaceTab}
             sessions={sessions}
             formatBytes={formatBytes}
             kickUser={kickUser}
@@ -2480,6 +2516,7 @@ export default function SuperAdminPage() {
         {/* ═══ TAB: PAYMENT GATEWAY ═══ */}
         {activeTab === 'payments' && (
           <PaymentGatewayTab
+            adminHeaders={adminHeaders}
             activeGateway={activeGateway}
             setActiveGateway={setActiveGateway}
             saveActiveGateway={saveActiveGateway}
@@ -2493,6 +2530,24 @@ export default function SuperAdminPage() {
             setWebhookCopied={setWebhookCopied}
             showToast={showToast}
           />
+        )}
+
+        {activeTab === 'operator-settings' && <OperatorSettingsTab navigate={openWorkspaceTab} adminHeaders={adminHeaders} routers={routersList} />}
+        {activeTab === 'market-settlements' && <MarketSettlementsTab adminHeaders={adminHeaders} />}
+
+        {activeTab === 'developer' && (
+          <section className="an-admin-operator">
+            <div className="an-card an-form-card">
+              <div className="an-card-heading">
+                <span className="an-icon-tile"><NetworkIcon size={22} /></span>
+                <div><h2>Sell through partners</h2><p>Browse the current endpoint catalogue for voucher purchases, wallet operations, and router management.</p></div>
+              </div>
+              <div className="an-actions">
+                <Link className="an-button an-button-primary" href="/docs">Open API documentation</Link>
+                <button type="button" className="an-button an-button-secondary" onClick={() => openWorkspaceTab('resellers')}>Manage resellers</button>
+              </div>
+            </div>
+          </section>
         )}
 
         {/* ═══ TAB: CHANGE HISTORY & ROLLBACK ═══ */}

@@ -221,6 +221,9 @@ export async function POST(request) {
 
     // Use authoritative reference from gateway if present
     const authoritativeRef = flwVerifiedTx?.tx_ref || ref;
+    if (/^AN-(?:OP|MKT)-/.test(String(authoritativeRef || ''))) {
+      return NextResponse.json({ error: 'This payment belongs to a different checkout.' }, { status: 400 });
+    }
 
     // 4. ATOMIC idempotency: Insert transaction first
     const { data: insertedTx, error: txInsertErr } = await supabaseAdmin

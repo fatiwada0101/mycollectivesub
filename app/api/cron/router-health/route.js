@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { timingSafeEqual } from 'node:crypto';
 import { supabaseAdmin } from '@/lib/supabase-server';
 import { getMikroTikConfigForRouter, sanitizeMikroTikConfig } from '@/lib/mikrotik';
 import { validateAdminAuth } from '@/lib/admin-auth';
@@ -16,25 +17,18 @@ import { getRouterBillingSettings, syncRoutersBillingState } from '@/lib/router-
  * - "polling": Checks if the last heartbeat was recent (within 5 minutes)
  *
  * GET /api/cron/router-health
- * Auth: Vercel CRON_SECRET bearer token OR admin JWT
+ * Auth: scheduler bearer token or admin JWT
  */
 export async function GET(request) {
-  // Verify cron secret, Supabase service key, or admin auth
   const authHeader = request.headers.get('authorization') || '';
-  const token = authHeader.replace(/^Bearer\s+/i, '').trim();
-  const { searchParams } = new URL(request.url);
-  const secretParam = searchParams.get('secret') || '';
+  const token = Buffer.from(/^Bearer\s+(\S+)$/i.exec(authHeader)?.[1] || '');
+  const scheduled = [process.env.ROUTER_HEALTH_CRON_SECRET, process.env.CRON_SECRET, process.env.SUPABASE_SERVICE_ROLE_KEY].some(value => {
+    if (!value) return false;
+    const expected = Buffer.from(value.trim());
+    return expected.length > 0 && expected.length === token.length && timingSafeEqual(expected, token);
+  });
 
-  const cronSecret = process.env.CRON_SECRET;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  const userAgent = request.headers.get('user-agent') || '';
-  const isSupabaseCron = searchParams.get('source') === 'supabase_cron' || userAgent.includes('Supabase');
-
-  const isCronMatch = Boolean(cronSecret && (token === cronSecret || secretParam === cronSecret));
-  const isServiceKeyMatch = Boolean(serviceKey && (token === serviceKey || secretParam === serviceKey));
-
-  if (!isCronMatch && !isServiceKeyMatch && !isSupabaseCron) {
+  if (!scheduled) {
     const isAdmin = await validateAdminAuth(request);
     if (!isAdmin) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -82,10 +76,12 @@ export async function GET(request) {
           } else {
             // Stale heartbeat — mark offline
             if (router.status !== 'offline') {
-              await supabaseAdmin
+              let update = supabaseAdmin
                 .from('routers')
                 .update({ status: 'offline', updated_at: nowIso })
                 .eq('id', router.id);
+              update = router.last_seen_at ? update.eq('last_seen_at', router.last_seen_at) : update.is('last_seen_at', null);
+              await update;
             }
             routerDetail.newStatus = 'offline';
             routerDetail.method = 'heartbeat-stale';

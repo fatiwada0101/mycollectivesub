@@ -336,7 +336,7 @@ export default function MikroTikConfigTab({
                   disabled={clockSyncLoading || testLoading}
                   style={{
                     borderColor: 'rgba(59, 130, 246, 0.45)',
-                    color: '#60A5FA',
+                    color: '#91C1A3',
                     background: 'rgba(59, 130, 246, 0.06)',
                     display: 'flex',
                     alignItems: 'center',
@@ -552,7 +552,7 @@ export default function MikroTikConfigTab({
                       borderRadius: 12,
                       padding: '10px 14px',
                       fontSize: '11.5px',
-                      color: '#93C5FD',
+                      color: '#A9D4B2',
                       lineHeight: 1.4,
                       marginBottom: 20,
                     }}>
@@ -703,7 +703,7 @@ export default function MikroTikConfigTab({
                     fontSize: 12,
                   }}
                 >
-                  <strong style={{ color: '#60A5FA', display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                  <strong style={{ color: '#91C1A3', display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
                     <span>🌐</span> WireGuard NAT Keepalive
                   </strong>
                   <p style={{ margin: 0, color: '#A1A1AA', lineHeight: 1.45 }}>
@@ -768,7 +768,7 @@ export default function MikroTikConfigTab({
                   <h3 className="sa-card-title">{'⚡'} 1-Click Auto Setup</h3>
                   <p className="sa-card-sub">
                     Fill in the fields below and click the button — it will save, connect, and configure your router automatically.
-                    <span style={{ display: 'block', marginTop: 4, color: '#60A5FA', fontSize: '11.5px' }}>
+                    <span style={{ display: 'block', marginTop: 4, color: '#91C1A3', fontSize: '11.5px' }}>
                       🔄 Seamless Reversibility: If you ever safe-restore defaults, running 1-Click Auto Setup at any time will cleanly re-apply all custom portals, packages, and payment rules.
                     </span>
                   </p>

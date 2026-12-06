@@ -76,10 +76,10 @@ function AutoConnectRedirect({ code, hotspotUrl, wifiSsid }) {
           onClick={handleRedirectToLogin}
           style={{
             width: '100%', padding: '13px', fontWeight: 700, fontSize: '14px',
-            background: 'linear-gradient(135deg, #062B66, #0088FF)',
+            background: 'linear-gradient(135deg, #0B4533, #176B50)',
             color: '#fff', border: 'none', borderRadius: 12, cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-            boxShadow: '0 4px 14px rgba(0, 136, 255, 0.25)',
+            boxShadow: '0 4px 14px rgba(23, 107, 80, 0.25)',
           }}
         >
           🚀 Go to Wi-Fi Login (Code Pre-Filled)
@@ -94,10 +94,10 @@ function AutoConnectRedirect({ code, hotspotUrl, wifiSsid }) {
         onClick={handleRedirectToLogin}
         style={{
           width: '100%', padding: '14px', fontWeight: 800, fontSize: '15px',
-          background: 'linear-gradient(135deg, #062B66, #0088FF)',
+          background: 'linear-gradient(135deg, #0B4533, #176B50)',
           color: '#fff', border: 'none', borderRadius: 12, cursor: 'pointer',
           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-          boxShadow: '0 4px 14px rgba(0, 136, 255, 0.35)',
+          boxShadow: '0 4px 14px rgba(23, 107, 80, 0.35)',
         }}
       >
         🚀 Go to Wi-Fi Login in {countdown}s — Tap to Open Now
@@ -924,14 +924,14 @@ export default function CheckoutModal({ isOpen, onClose, plan, onSuccess }) {
                   display: 'flex',
                   alignItems: 'flex-start',
                   gap: '10px',
-                  color: '#93c5fd',
+                  color: '#A9D4B2',
                   fontSize: '0.88rem',
                   lineHeight: '1.4'
                 }}
               >
                 <span style={{ fontSize: '1.2rem' }}>🛡️</span>
                 <div>
-                  <strong style={{ color: '#bfdbfe', display: 'block', marginBottom: '2px' }}>
+                  <strong style={{ color: '#D2E4D6', display: 'block', marginBottom: '2px' }}>
                     Backup Voucher Reserve Active
                   </strong>
                   Router is in offline mode, but <strong>{fallbackCount}</strong> pre-generated voucher{fallbackCount > 1 ? 's are' : ' is'} ready for instant delivery.
@@ -1032,8 +1032,8 @@ export default function CheckoutModal({ isOpen, onClose, plan, onSuccess }) {
                 style={{
                   margin: '14px 0',
                   padding: '12px 14px',
-                  background: autoRenew ? 'rgba(0, 136, 255, 0.08)' : 'var(--bg, #F9FAFB)',
-                  border: `1.5px solid ${autoRenew ? 'var(--primary, #0088FF)' : 'var(--border-subtle, #F3F4F6)'}`,
+                  background: autoRenew ? 'rgba(23, 107, 80, 0.08)' : 'var(--bg, #F9FAFB)',
+                  border: `1.5px solid ${autoRenew ? 'var(--primary, #176B50)' : 'var(--border-subtle, #F3F4F6)'}`,
                   borderRadius: '14px',
                   display: 'flex',
                   alignItems: 'center',
@@ -1058,7 +1058,7 @@ export default function CheckoutModal({ isOpen, onClose, plan, onSuccess }) {
                   type="checkbox"
                   checked={autoRenew}
                   onChange={(e) => setAutoRenew(e.target.checked)}
-                  style={{ width: '18px', height: '18px', accentColor: 'var(--primary, #0088FF)', cursor: 'pointer' }}
+                  style={{ width: '18px', height: '18px', accentColor: 'var(--primary, #176B50)', cursor: 'pointer' }}
                   onClick={(e) => e.stopPropagation()}
                 />
               </div>

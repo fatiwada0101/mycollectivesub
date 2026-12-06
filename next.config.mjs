@@ -53,8 +53,8 @@ const nextConfig = {
               "style-src 'self' 'unsafe-inline' fonts.googleapis.com",
               "font-src 'self' fonts.gstatic.com data:",
               "img-src 'self' data: blob: *.supabase.co",
-              // api.ravepay.co is used by Flutterwave v3.js for upgrade/version checks
-              "connect-src 'self' *.supabase.co wss://*.supabase.co api.flutterwave.com checkout.flutterwave.com https://checkout-v3.flutterwave.com https://api.ravepay.co https://sdk.monnify.com https://sandbox.sdk.monnify.com fonts.googleapis.com fonts.gstatic.com",
+              // api.ravepay.co is used by Flutterwave v3.js for upgrade/version checks; 127.0.0.1:4782 is the local MikroTik Wi-Fi bridge
+              "connect-src 'self' *.supabase.co wss://*.supabase.co api.flutterwave.com checkout.flutterwave.com https://checkout-v3.flutterwave.com https://api.ravepay.co https://sdk.monnify.com https://sandbox.sdk.monnify.com fonts.googleapis.com fonts.gstatic.com http://127.0.0.1:4782 http://localhost:4782",
               // checkout-v3.flutterwave.com is the actual iframe origin Flutterwave uses
               "frame-src checkout.flutterwave.com https://checkout-v3.flutterwave.com https://sdk.monnify.com https://sandbox.sdk.monnify.com",
               "object-src 'none'",

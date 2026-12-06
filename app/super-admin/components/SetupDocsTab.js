@@ -424,7 +424,7 @@ export default function SetupDocsTab({
 
   // ── Guide navigation pills ────────────────────────────
   const guides = [
-    { id: 'overview', label: '📖 Overview', color: '#60A5FA' },
+    { id: 'overview', label: '📖 Overview', color: '#91C1A3' },
     { id: 'master-config', label: '⚡ Master 1-Shot Config', color: '#F59E0B' },
     { id: 'quick-recovery', label: '🔧 Quick Recovery (Already Online)', color: '#A78BFA' },
     { id: 'vps-setup', label: '🖥️ VPS & WireGuard', color: '#34A853' },
@@ -884,7 +884,7 @@ fi`;
             title="Architecture Overview"
             icon="🏗️"
             subtitle="How the platform connects to MikroTik routers"
-            color="#60A5FA"
+            color="#91C1A3"
             defaultOpen={true}
           >
             <CopyBlock
@@ -929,9 +929,9 @@ fi`;
               }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid #1E293B', background: '#131C31' }}>
-                    <th style={{ textAlign: 'left', padding: '10px 14px', color: '#60A5FA', fontWeight: 800 }}>VPS Public Port</th>
-                    <th style={{ textAlign: 'left', padding: '10px 14px', color: '#60A5FA', fontWeight: 800 }}>Forwards To</th>
-                    <th style={{ textAlign: 'left', padding: '10px 14px', color: '#60A5FA', fontWeight: 800 }}>Description</th>
+                    <th style={{ textAlign: 'left', padding: '10px 14px', color: '#91C1A3', fontWeight: 800 }}>VPS Public Port</th>
+                    <th style={{ textAlign: 'left', padding: '10px 14px', color: '#91C1A3', fontWeight: 800 }}>Forwards To</th>
+                    <th style={{ textAlign: 'left', padding: '10px 14px', color: '#91C1A3', fontWeight: 800 }}>Description</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1139,12 +1139,12 @@ fi`;
             title="Prerequisites"
             icon="✅"
             subtitle="What you need before running the script"
-            color="#60A5FA"
+            color="#91C1A3"
             defaultOpen={true}
           >
             <div style={{ padding: '0 8px' }}>
               <ol style={{ margin: 0, paddingLeft: 20, fontSize: 13, color: '#E2E8F0', lineHeight: 2 }}>
-                <li><strong>WinBox</strong> installed on your computer (<a href="https://mikrotik.com/download" target="_blank" rel="noopener noreferrer" style={{ color: '#60A5FA' }}>Download from MikroTik</a>)</li>
+                <li><strong>WinBox</strong> installed on your computer (<a href="https://mikrotik.com/download" target="_blank" rel="noopener noreferrer" style={{ color: '#91C1A3' }}>Download from MikroTik</a>)</li>
                 <li><strong>Connect to router</strong> via WinBox (MAC or IP address)</li>
                 <li><strong>WireGuard tunnel</strong> already set up between router and VPS (see <span onClick={() => setActiveGuide('add-router')} style={{ color: '#06B6D4', cursor: 'pointer', textDecoration: 'underline' }}>Add New Router</span> guide if not)</li>
                 <li>API Credentials: Pre-configured below as <code style={{ color: '#38BDF8', background: '#1E293B', padding: '2px 6px', borderRadius: 4 }}>{apiUser}</code> / <code style={{ color: '#34D399', background: '#1E293B', padding: '2px 6px', borderRadius: 4 }}>{pw}</code> — automatically injected!</li>
@@ -1515,7 +1515,7 @@ fi`;
             title="Firewall (UFW) Port Reference"
             icon="🛡️"
             subtitle="All required ports and their purpose"
-            color="#60A5FA"
+            color="#91C1A3"
             defaultOpen={false}
           >
             <div style={{ overflowX: 'auto' }}>
@@ -1525,10 +1525,10 @@ fi`;
               }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid #1E293B', background: '#131C31' }}>
-                    <th style={{ textAlign: 'left', padding: '10px 14px', color: '#60A5FA', fontWeight: 800 }}>Port</th>
-                    <th style={{ textAlign: 'left', padding: '10px 14px', color: '#60A5FA', fontWeight: 800 }}>Protocol</th>
-                    <th style={{ textAlign: 'left', padding: '10px 14px', color: '#60A5FA', fontWeight: 800 }}>Purpose</th>
-                    <th style={{ textAlign: 'left', padding: '10px 14px', color: '#60A5FA', fontWeight: 800 }}>UFW Command</th>
+                    <th style={{ textAlign: 'left', padding: '10px 14px', color: '#91C1A3', fontWeight: 800 }}>Port</th>
+                    <th style={{ textAlign: 'left', padding: '10px 14px', color: '#91C1A3', fontWeight: 800 }}>Protocol</th>
+                    <th style={{ textAlign: 'left', padding: '10px 14px', color: '#91C1A3', fontWeight: 800 }}>Purpose</th>
+                    <th style={{ textAlign: 'left', padding: '10px 14px', color: '#91C1A3', fontWeight: 800 }}>UFW Command</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1742,7 +1742,7 @@ curl -sk -u "${apiUser}:${pw}" https://${cleanVpsHost}:${nextVpsPort}/rest/syste
             title="Verify Watchdog Installation"
             icon="✅"
             subtitle="How to confirm the watchdog is running"
-            color="#60A5FA"
+            color="#91C1A3"
             defaultOpen={false}
           >
             <CopyBlock
@@ -1824,7 +1824,7 @@ curl -sk -u "${apiUser}:${pw}" https://${cleanVpsHost}:${nextVpsPort}/rest/syste
             title="What This Script Does NOT Change"
             icon="ℹ️"
             subtitle="Safe for already-configured routers"
-            color="#60A5FA"
+            color="#91C1A3"
             defaultOpen={true}
           >
             <div style={{ padding: '0 8px' }}>
@@ -2454,7 +2454,7 @@ curl -sk -u "${apiUser}:${pw}" https://${cleanVpsHost}:${nextVpsPort}/rest/syste
             title="Phase 3: Connect to VPS & Trigger Handshake (WinBox Terminal)"
             icon="🔌"
             subtitle="Single-line commands assign the tunnel IP and force an immediate WireGuard handshake"
-            color="#60A5FA"
+            color="#91C1A3"
             defaultOpen={true}
           >
             <div style={{ padding: '0 8px', marginBottom: 14 }}>

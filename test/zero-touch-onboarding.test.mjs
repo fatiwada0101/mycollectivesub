@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';
 import fs from 'node:fs/promises';
+import vm from 'node:vm';
+import { timingSafeEqual } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
 import { createProvisionerServer, isValidWgPublicKey } from '../vps-provisioner/server.mjs';
 import {
@@ -30,6 +32,21 @@ import { EXPIRY_SCRIPT_NAME, LOGIN_MARKER } from '../lib/voucher-expiry.js';
 import { evaluateRouterBillingState, DEFAULT_ROUTER_BILLING_SETTINGS } from '../lib/router-billing.js';
 
 const read = (file) => fs.readFile(new URL(`../${file}`, import.meta.url), 'utf8');
+
+test('router health requires a scheduler credential or verified admin', async () => {
+  const source = await read('app/api/cron/router-health/route.js');
+  let healthReads = 0;
+  const run = vm.runInNewContext(source.replace(/^import .*;\r?\n/gm, '').replace('export async function GET','async function GET') + '\nGET;', {
+    NextResponse: Response, Buffer, timingSafeEqual, process: { env: { ROUTER_HEALTH_CRON_SECRET: 'scheduler-fixture' } },
+    validateAdminAuth: async () => false,
+    supabaseAdmin: { from() { healthReads++; return { select() { return this; }, async eq() { return { data: [] }; } }; } },
+  });
+  assert.equal((await run(new Request('https://example.invalid/router-health'))).status, 401);
+  assert.equal((await run(new Request('https://example.invalid/router-health', { headers: { Authorization: 'Bearer incorrect' } }))).status, 401);
+  assert.equal(healthReads, 0);
+  assert.equal((await run(new Request('https://example.invalid/router-health', { headers: { Authorization: 'Bearer scheduler-fixture' } }))).status, 200);
+  assert.equal(healthReads, 1);
+});
 const VALID_WG_KEY_1 = 'kL8x9P2mN4qR7tV1wY5zA3bC6dE8fG0hJ2kL4mN6pQ8=';
 const VALID_WG_KEY_2 = 'mN4qR7tV1wY5zA3bC6dE8fG0hJ2kL4mN6pQ8kL8x9P2=';
 
@@ -217,6 +234,9 @@ test('Zero-touch RouterOS script enforces WireGuard, MAC-cookie (4w2d), and stri
   assert.ok(script.includes('and dns-name=""'), 'default preserveExistingConfig must not overwrite existing hotspot dns-name');
   assert.ok(script.includes('curHook'), 'default preserveExistingConfig must preserve unrelated vendor on-login hooks');
   assert.ok(script.includes('/api/onboarding/bootstrap'), 'must include zero-SSH VPS callback');
+  assert.ok(script.includes('/ip service set www-ssl address=""'), 'must clear stale www-ssl IP restrictions');
+  assert.ok(script.includes('private-key=yes !expired'), 'must verify TLS certificate has private key and is not expired');
+  assert.ok(script.includes('name="mcs-api-tpl"'), 'must create template and sign into mcs-api-cert');
 });
 
 test('RouterOS Binary API client encodes/decodes word lengths and executes commands against a TCP server', async () => {
@@ -357,7 +377,7 @@ test('Optional monthly router billing enforcement toggles cleanly globally and p
   const db = new PGlite();
   try {
     await db.exec('CREATE TABLE public.routers (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), name TEXT);');
-    const sql = await read('supabase/migrations/20261121000002_router_billing_enforcement.sql');
+    const sql = await read('supabase/migrations/20261121000004_router_billing_enforcement.sql');
     await db.exec(sql);
     await db.exec(sql);
     const cols = (await db.query("SELECT column_name FROM information_schema.columns WHERE table_name='routers'")).rows.map((r) => r.column_name);
@@ -563,6 +583,7 @@ test('Bugbot deep-dive regression guards: Binary API =.id framing, RouterOS \\$w
   assert.ok(connHtml.includes('id="adminUser"'), 'local connector UI must provide Super Admin username input');
   assert.ok(mikrotikSrc.includes('expiry_paused_by_billing'), 'cleanupExpiredHotspotUsers must respect billing expiry pause');
   assert.ok(vpsSyncSrc.includes('buildWatchdogScriptSource'), 'vps-sync refreshed watchdog must reuse shared buildWatchdogScriptSource helper');
+  assert.ok(vpsSyncSrc.includes('buildHttpsApiRepairLines') && vpsSyncSrc.includes('buildWgFirewallRuleLines'), 'vps-sync must reuse shared HTTPS API & firewall repair helpers');
   assert.ok(migrateSrc.includes('UUID_RE.test(targetHubId)'), 'vps migrate must validate targetHubId UUID before .or() filter');
   assert.ok(onboardSrc.includes('removeRouterPeerFromVps'), 'onboard route must roll back VPS peer on DB insert failure');
   assert.ok(bootstrapSrc.includes(".eq('bootstrap_token_hash', tokenHash)"), 'bootstrap callback must atomically claim single-use token');
