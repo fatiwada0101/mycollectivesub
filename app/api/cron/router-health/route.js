@@ -41,7 +41,7 @@ export async function GET(request) {
     // Fetch all active routers
     const { data: routers, error: fetchErr } = await supabaseAdmin
       .from('routers')
-      .select('id, name, identity, ip_address, port, username, password, use_ssl, connection_mode, status, last_seen_at, dns_name, expiry_paused_by_billing, billing_enforcement_override')
+      .select('id, name, identity, ip_address, port, username, password, use_ssl, connection_mode, status, onboarding_status, last_seen_at, dns_name, expiry_paused_by_billing, billing_enforcement_override')
       .eq('is_active', true);
 
     if (fetchErr) throw fetchErr;
@@ -115,6 +115,7 @@ export async function GET(request) {
                 .from('routers')
                 .update({
                   status: 'online',
+                  ...(router.onboarding_status === 'pending_apply' ? { onboarding_status: 'active' } : {}),
                   last_seen_at: nowIso,
                   model: data['board-name'] || data.platform || router.model || 'MikroTik Router',
                   ros_version: data.version || router.ros_version || 'RouterOS v7+',

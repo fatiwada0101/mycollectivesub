@@ -900,8 +900,9 @@ test('operator local Wi-Fi auto-setup registers VPS peer directly, rolls back on
   assert.equal(wifiMod.isPrivateLanIpv4('2.25.15.1'), false);
   assert.equal(wifiMod.isPrivateLanIpv4('127.0.0.1'), false);
 
-  // Mock Android Capacitor MikroTikLocal plugin flow end-to-end
+  // Mock Android Capacitor MikroTikLocal plugin flow end-to-end (factory-reset router with zero certs on Binary API 8728)
   const executedBatches = [];
+  let simCerts = [];
   const prevCap = globalThis.Capacitor;
   const prevFetch = globalThis.fetch;
   try {
@@ -923,9 +924,9 @@ test('operator local Wi-Fi auto-setup registers VPS peer directly, rolls back on
             const firstPath = payload.commands?.[0]?.path;
             if (firstPath === '/system/resource/print') {
               return {
-                transport: 'rest-https:443',
+                transport: 'api:8728',
                 results: [
-                  [{ 'board-name': 'RB951Ui-2HnD', version: '7.20.8 (long-term)' }],
+                  [{ 'board-name': 'hAP ax^2', version: '7.19.6 (stable)' }],
                   [{ name: 'Existing-Cafe-Router' }],
                   [],
                   [],
@@ -936,13 +937,13 @@ test('operator local Wi-Fi auto-setup registers VPS peer directly, rolls back on
             }
             if (firstPath === '/ip/hotspot/profile/print') {
               return {
-                transport: 'rest-https:443',
+                transport: 'api:8728',
                 results: [
                   [{ '.id': '*1', name: 'hsprof1' }],
                   [{ '.id': '*2', name: 'default', 'on-login': '' }],
                   [],
-                  [],
-                  [{ '.id': '*3', name: 'www-ssl', certificate: 'none' }],
+                  simCerts,
+                  [{ '.id': '*3', name: 'www-ssl', certificate: 'none', disabled: 'true' }],
                   [],
                   [],
                   [{ '.id': '*4', chain: 'input' }],
@@ -951,7 +952,22 @@ test('operator local Wi-Fi auto-setup registers VPS peer directly, rolls back on
                 ],
               };
             }
-            return { results: [] };
+            // Simulate RouterOS 7 Binary API 8728: /certificate/sign requires plural `numbers` with .id
+            const batchResults = [];
+            for (const cmd of payload.commands || []) {
+              if (cmd.path === '/certificate/add' && cmd.params?.name === 'mcs-api-tpl') {
+                simCerts = [{ '.id': '*C1', name: 'mcs-api-tpl', 'private-key': 'false', expired: 'false' }];
+                batchResults.push([]);
+              } else if (cmd.path === '/certificate/sign' && cmd.params?.numbers === '*C1') {
+                simCerts = [{ '.id': '*C2', name: 'mcs-api-cert', 'private-key': 'true', flags: 'K', expired: 'false' }];
+                batchResults.push([]);
+              } else if (cmd.path === '/certificate/print') {
+                batchResults.push([...simCerts]);
+              } else {
+                batchResults.push([]);
+              }
+            }
+            return { transport: 'api:8728', results: batchResults };
           },
         },
       },
@@ -985,11 +1001,17 @@ test('operator local Wi-Fi auto-setup registers VPS peer directly, rolls back on
     assert.equal(applyRes.success, true);
     assert.equal(applyRes.autoSetupOk, true);
     assert.equal(executedBatches[0].port, 0);
+    const allCmds = executedBatches.flatMap((b) => b.commands || []);
+    assert.ok(allCmds.some((c) => c.path === '/certificate/add' && c.params.name === 'mcs-api-tpl'));
+    assert.ok(allCmds.some((c) => c.path === '/certificate/sign' && c.params.numbers === '*C1' && c.params.name === 'mcs-api-cert'));
     const applyBatch = executedBatches[executedBatches.length - 1];
-    const wwwSslCmd = applyBatch.commands.find((c) => c.path === '/ip/service/set');
+    const wwwSslIdx = applyBatch.commands.findIndex((c) => c.path === '/ip/service/set');
+    const wgPeerIdx = applyBatch.commands.findIndex((c) => c.path === '/interface/wireguard/peers/add');
+    const wgAddrIdx = applyBatch.commands.findIndex((c) => c.path === '/ip/address/add');
+    assert.ok(wgAddrIdx >= 0 && wgPeerIdx >= 0 && wgPeerIdx < wwwSslIdx, 'WireGuard tunnel must be applied BEFORE www-ssl service binding');
+    const wwwSslCmd = applyBatch.commands[wwwSslIdx];
     assert.equal(wwwSslCmd.params.address, '');
     assert.equal(wwwSslCmd.params.certificate, 'mcs-api-cert');
-    assert.ok(applyBatch.commands.some((c) => c.path === '/certificate/add' && c.params.name === 'mcs-api-tpl'));
     assert.ok(applyBatch.commands.some((c) => c.path === '/ip/firewall/filter/add' && c.params['place-before'] === '*4'));
     assert.ok(applyBatch.commands.some((c) => c.path === '/system/script/add' && c.params.name === 'an-watchdog-script' && c.params.policy === 'ftp,read,write,policy,test,sensitive'));
   } finally {
@@ -1012,6 +1034,7 @@ test('operator local Wi-Fi auto-setup registers VPS peer directly, rolls back on
   assert.equal(capCfg.server.appStartPath, '/operators/dashboard');
   assert.equal(capCfg.android.adjustMarginsForEdgeToEdge, 'force');
   assert.ok(pluginJava.includes('getWifiInfo') && pluginJava.includes('executeViaRest'));
+  assert.ok(pluginJava.includes('RouterCommandException') && pluginJava.includes('45000'));
   assert.ok(bridgeSrc.includes('/api/operator/onboard') && bridgeSrc.includes('/api/probe') && bridgeSrc.includes('Access-Control-Allow-Private-Network'));
   assert.ok(desktopSrc.includes('/api/operator/onboard') && desktopSrc.includes('/api/probe'));
   assert.ok(nextCfg.includes('http://127.0.0.1:4782'));
@@ -1284,4 +1307,331 @@ test('hotspot presets, clean PIN/User portal, WiFi 6 expiry kick, paused/user-pa
   }));
   assert.equal(ssidRes.status, 200);
   assert.ok(restWrites.some((w) => w.path === '/rest/interface/wifi/set' && w.body['configuration.ssid'] === 'Kano-Fast-5G'));
+});
+
+test('reset-router onboarding deduplicates owned routers, starts offline until verified, and falls back to RouterOS CLI cert repair', async () => {
+  const mod = await loadOperatorRoutersModule();
+  const onboardSrc = stripImports(await read('app/api/operators/routers/onboard/route.js'))
+    .replace('export async function POST', 'async function POST');
+
+  const ownerId = 'aaaaaaaa-1111-4111-8111-111111111111';
+  const hubId = '9625b4db-0a49-4950-bebe-e086243ef6fa';
+  const keyA = 'EZwOIjr0/nkkqLzg3kqiADbMaxd329rn5atQRuMJw3A=';
+  const keyB = 'FZxPKks1/mllrM0h4lrjBEcNbye430so6buRSvNKx4B=';
+  const keyC = 'GZyQLlt2/nmmsN1i5mskCFdOczf541tp7cvSTwOLy5C=';
+  const keyD = 'H0zRMmu3/onntO2j6ntlDGePd0g652uq8dwTUxPMz6D=';
+
+  const storedRouters = [];
+  let nextSlotNum = 9;
+  const removedPeers = [];
+  const registeredPeers = [];
+
+  const onboardPost = vm.runInNewContext(`${onboardSrc}\nPOST;`, {
+    NextResponse: { json: (body, init) => Response.json(body, init) },
+    DEFAULT_WG_SUBNET: '10.100.0.0/16',
+    UUID_RE: mod.UUID_RE,
+    resolveOperatorBaseUrl: () => 'https://www.africannetwork.com.ng',
+    generateApiPassword,
+    generateBootstrapToken,
+    hashBootstrapToken,
+    sanitizeOperatorRouter: mod.sanitizeOperatorRouter,
+    ensureOperatorProfile: async () => {},
+    selectVpsHubWithCapacity: async () => ({
+      hub: {
+        id: hubId,
+        name: 'Hostinger Hub 1',
+        public_ip: '2.25.15.1',
+        wg_port: 51820,
+        wg_public_key: 'sJICAg2sAoKevnL+UrWpT2bLro8mK1bdRmOZXo2E6wM=',
+        wg_subnet: '10.100.0.0/16',
+        is_active: true,
+      },
+    }),
+    allocateRouterSlotForHub: async () => {
+      const n = nextSlotNum++;
+      return { wg_tunnel_ip: `10.100.0.${n}`, external_port: 8440 + n };
+    },
+    registerRouterPeerOnVps: async (_hub, peer) => {
+      registeredPeers.push(peer);
+      return { success: true };
+    },
+    removeRouterPeerFromVps: async (_hub, peer) => {
+      removedPeers.push(peer);
+      return { success: true };
+    },
+    isValidWgPublicKey: (k) => /^[A-Za-z0-9+/]{43}=$/.test(String(k || '').trim()),
+    testVpsHubConnection: async () => ({ wgPublicKey: 'sJICAg2sAoKevnL+UrWpT2bLro8mK1bdRmOZXo2E6wM=' }),
+    getAuthorizedOperatorRouter: async (uid, rid) => {
+      const found = storedRouters.find((r) => r.id === rid && r.owner_id === uid);
+      return found ? { role: 'owner', router: found } : null;
+    },
+    authenticateOperatorRequest: async () => ({
+      user: { id: ownerId, email: 'op@example.com', email_confirmed_at: '2026-01-01T00:00:00Z' },
+      error: null,
+    }),
+    userUnauthorizedResponse: (msg = 'Unauthorized') => Response.json({ error: msg }, { status: 401 }),
+    logger: { info: () => {}, error: () => {} },
+    supabaseAdmin: {
+      from(table) {
+        if (table === 'vps_hubs') {
+          return {
+            select() {
+              return {
+                eq() {
+                  return {
+                    maybeSingle: async () => ({
+                      data: {
+                        id: hubId,
+                        name: 'Hostinger Hub 1',
+                        public_ip: '2.25.15.1',
+                        wg_port: 51820,
+                        wg_public_key: 'sJICAg2sAoKevnL+UrWpT2bLro8mK1bdRmOZXo2E6wM=',
+                        wg_subnet: '10.100.0.0/16',
+                        is_active: true,
+                      },
+                      error: null,
+                    }),
+                  };
+                },
+              };
+            },
+          };
+        }
+        return {
+          select() {
+            return {
+              eq(_col, val) {
+                return Promise.resolve({
+                  data: storedRouters.filter((r) => r.owner_id === val),
+                  error: null,
+                });
+              },
+            };
+          },
+          insert(row) {
+            const id = `00000000-0000-4000-8000-${String(storedRouters.length + 1).padStart(12, '0')}`;
+            const saved = { id, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...row };
+            storedRouters.push(saved);
+            return {
+              select() {
+                return { single: async () => ({ data: saved, error: null }) };
+              },
+            };
+          },
+          update(patch) {
+            let targetId = null;
+            return {
+              eq(col, val) {
+                if (col === 'id') targetId = val;
+                return this;
+              },
+              select() {
+                return {
+                  single: async () => {
+                    const idx = storedRouters.findIndex((r) => r.id === targetId);
+                    storedRouters[idx] = { ...storedRouters[idx], ...patch };
+                    return { data: storedRouters[idx], error: null };
+                  },
+                };
+              },
+            };
+          },
+        };
+      },
+    },
+    Date,
+    String,
+    Number,
+    Boolean,
+  });
+
+  // 1. First onboard of "Rimi" inserts row as offline + pending_apply (NO false optimistic online)
+  const firstRes = await onboardPost(new Request('https://www.africannetwork.com.ng/api/operators/routers/onboard', {
+    method: 'POST',
+    body: JSON.stringify({ mode: 'local_connector', router_name: 'Rimi', wg_public_key: keyA }),
+  }));
+  assert.equal(firstRes.status, 201);
+  const firstBody = await firstRes.json();
+  assert.equal(firstBody.reconnected, false);
+  assert.equal(firstBody.router.status, 'offline');
+  assert.equal(firstBody.router.onboarding_status, 'pending_apply');
+  assert.equal(storedRouters.length, 1);
+
+  // 2. Retrying after factory reset (new keyB, same name "Rimi", no router_id) reconnects existing row & rotates old keyA
+  const resetRes = await onboardPost(new Request('https://www.africannetwork.com.ng/api/operators/routers/onboard', {
+    method: 'POST',
+    body: JSON.stringify({ mode: 'local_connector', router_name: 'Rimi', wg_public_key: keyB }),
+  }));
+  assert.equal(resetRes.status, 200);
+  const resetBody = await resetRes.json();
+  assert.equal(resetBody.reconnected, true);
+  assert.equal(resetBody.router.id, firstBody.router.id);
+  assert.equal(resetBody.vps.wg_tunnel_ip, firstBody.vps.wg_tunnel_ip);
+  assert.equal(storedRouters.length, 1, 'must NOT create duplicate router after factory reset');
+  assert.ok(removedPeers.some((p) => p.publicKey === keyA), 'old WireGuard peer key must be cleaned up on VPS');
+
+  // 3. Generic factory-default "MikroTik": reuses existing offline "MikroTik" instead of spawning duplicates
+  const mk1Res = await onboardPost(new Request('https://www.africannetwork.com.ng/api/operators/routers/onboard', {
+    method: 'POST',
+    body: JSON.stringify({ mode: 'local_connector', router_name: 'MikroTik', wg_public_key: keyC }),
+  }));
+  assert.equal(mk1Res.status, 201);
+  assert.equal(storedRouters.length, 2);
+
+  const mkRetryRes = await onboardPost(new Request('https://www.africannetwork.com.ng/api/operators/routers/onboard', {
+    method: 'POST',
+    body: JSON.stringify({ mode: 'local_connector', router_name: 'MikroTik', wg_public_key: keyD }),
+  }));
+  assert.equal(mkRetryRes.status, 200);
+  assert.equal((await mkRetryRes.json()).reconnected, true);
+  assert.equal(storedRouters.length, 2, 'offline default-named MikroTik must be reconnected, not duplicated');
+
+  // 4. If existing generic "MikroTik" IS genuinely online, adding a 2nd physical router creates a separate row
+  storedRouters[1].status = 'online';
+  storedRouters[1].onboarding_status = 'active';
+  const mkSecondSiteRes = await onboardPost(new Request('https://www.africannetwork.com.ng/api/operators/routers/onboard', {
+    method: 'POST',
+    body: JSON.stringify({ mode: 'local_connector', router_name: 'MikroTik', wg_public_key: keyC }),
+  }));
+  assert.equal(mkSecondSiteRes.status, 201);
+  assert.equal(storedRouters.length, 3, 'live online default-named router must not be hijacked by a second site');
+
+  // 5. Verify RouterOS CLI script fallback (`an-cert-repair`) when direct API /certificate/sign returns no cert
+  const wifiMod = await import('../lib/operator-local-wifi.js');
+  const cliBatches = [];
+  let cliSigned = false;
+  let scriptRemoved = false;
+  const prevCap = globalThis.Capacitor;
+  const prevFetch = globalThis.fetch;
+  try {
+    globalThis.Capacitor = {
+      isNativePlatform: () => true,
+      Plugins: {
+        MikroTikLocal: {
+          async executeBatch(payload) {
+            cliBatches.push(payload);
+            const firstPath = payload.commands?.[0]?.path;
+            if (firstPath === '/system/resource/print') {
+              return {
+                transport: 'api:8728',
+                results: [
+                  [{ 'board-name': 'hAP ax^2', version: '7.19.6 (stable)' }],
+                  [{ name: 'MikroTik' }],
+                  [], [], [],
+                  [{ name: 'wg-vps', 'public-key': keyB }],
+                ],
+              };
+            }
+            if (firstPath === '/ip/hotspot/profile/print') {
+              return {
+                transport: 'api:8728',
+                results: [
+                  [], [], [], [], // ZERO certs
+                  [{ '.id': '*3', name: 'www-ssl', certificate: 'none', disabled: 'true' }],
+                  [], [], [], [], [],
+                ],
+              };
+            }
+            const out = [];
+            for (const cmd of payload.commands || []) {
+              if (cmd.path === '/system/script/run' && cmd.params?.number === 'an-cert-repair') {
+                cliSigned = true;
+                out.push([]);
+              } else if (cmd.path === '/system/script/remove' && cmd.params?.['.id'] === '*SCR9') {
+                scriptRemoved = true;
+                out.push([]);
+              } else if (cmd.path === '/certificate/print') {
+                out.push(cliSigned ? [{ '.id': '*C9', name: 'mcs-api-cert', 'private-key': 'true', expired: 'false' }] : []);
+              } else if (cmd.path === '/system/script/print') {
+                out.push(cliSigned ? [{ '.id': '*SCR9', name: 'an-cert-repair' }] : []);
+              } else {
+                out.push([]);
+              }
+            }
+            return { transport: 'api:8728', results: out };
+          },
+        },
+      },
+    };
+    globalThis.fetch = async (url) => {
+      if (String(url).includes('/api/operators/routers/onboard')) {
+        return Response.json(resetBody, { status: 200 });
+      }
+      if (String(url).includes('/api/operators/routers/test-connection')) {
+        return Response.json({ connected: true, success: true }, { status: 200 });
+      }
+      throw new Error(`Unexpected fetch ${url}`);
+    };
+
+    const res = await wifiMod.applyOperatorConfigOverWifi({
+      localIp: '192.168.88.1',
+      localUsername: 'admin',
+      localPassword: 'pw',
+      routerName: 'Rimi',
+      alreadyConfigured: true,
+      cloudUrl: 'https://www.africannetwork.com.ng',
+      authToken: 'op-jwt-token',
+    });
+    assert.equal(res.success, true);
+    assert.equal(res.reconnected, true);
+    assert.equal(res.autoSetupOk, true);
+    assert.equal(res.router.status, 'online');
+    assert.equal(cliSigned, true, 'must fall back to RouterOS CLI an-cert-repair script when direct sign yields no cert');
+    assert.equal(scriptRemoved, true, 'temporary an-cert-repair script must be cleaned up');
+    const finalApply = cliBatches[cliBatches.length - 1];
+    assert.ok(finalApply.commands.some((c) => c.path === '/ip/service/set' && c.params.certificate === 'mcs-api-cert'));
+  } finally {
+    if (prevCap === undefined) delete globalThis.Capacitor;
+    else globalThis.Capacitor = prevCap;
+    globalThis.fetch = prevFetch;
+  }
+
+  // 6. Verify test-connection accepts pending_apply and promotes onboarding_status to active
+  const testConnSrc = stripImports(await read('app/api/operators/routers/test-connection/route.js'))
+    .replace('export async function GET', 'async function GET');
+  let promotedPatch = null;
+  const testConnGet = vm.runInNewContext(`${testConnSrc}\nGET;`, {
+    NextResponse: { json: (body, init) => Response.json(body, init) },
+    UUID_RE: mod.UUID_RE,
+    URL,
+    Date,
+    Array,
+    String,
+    validateUserAuth: async () => ({ id: ownerId }),
+    userUnauthorizedResponse: (m) => Response.json({ error: m }, { status: 401 }),
+    getAuthorizedOperatorRouter: async () => ({
+      role: 'owner',
+      router: {
+        id: firstBody.router.id,
+        name: 'Rimi',
+        owner_id: ownerId,
+        connection_mode: 'direct',
+        ip_address: '2.25.15.1',
+        port: 8449,
+        vps_hub_id: hubId,
+        onboarding_status: 'pending_apply',
+        status: 'offline',
+      },
+    }),
+    testConnection: async () => ({ connected: true, success: true, duration_ms: 95, router: { model: 'hAP ax^2', version: '7.19.6' } }),
+    getHotspotProfiles: async () => [{ name: 'default' }],
+    getActiveSessions: async () => [],
+    getHotspotUsers: async () => [],
+    assertResolvedHostIsPublic: async () => {},
+    loadVpsBlockedIps: async () => [],
+    supabaseAdmin: {
+      from() {
+        return {
+          update(patch) {
+            promotedPatch = patch;
+            return { eq: async () => ({ error: null }) };
+          },
+        };
+      },
+    },
+  });
+  const tcRes = await testConnGet(new Request(`https://www.africannetwork.com.ng/api/operators/routers/test-connection?router_id=${firstBody.router.id}`));
+  assert.equal(tcRes.status, 200);
+  assert.equal((await tcRes.json()).connected, true);
+  assert.equal(promotedPatch?.onboarding_status, 'active');
 });

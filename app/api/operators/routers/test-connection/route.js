@@ -85,7 +85,7 @@ export async function GET(request) {
     let activeSessionsCount = null;
     let vouchersCount = null;
     if (result.connected) {
-      if (router.onboarding_status === 'pending_bootstrap') {
+      if (['pending_bootstrap', 'pending_apply'].includes(router.onboarding_status)) {
         try {
           await supabaseAdmin
             .from('routers')

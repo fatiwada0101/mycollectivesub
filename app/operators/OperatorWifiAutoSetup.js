@@ -278,12 +278,14 @@ export default function OperatorWifiAutoSetup({
             <span className="mt-success-badge"><CheckIcon size={18} /></span>
             <div>
               <strong style={{ display: 'block', fontSize: '.98rem' }}>
-                {appliedResult.router?.name || 'Router'} is connected!
+                {appliedResult.reconnected
+                  ? `${appliedResult.router?.name || 'Router'} reconnected!`
+                  : `${appliedResult.router?.name || 'Router'} is configured!`}
               </strong>
               <span style={{ fontSize: '.82rem', color: 'var(--an-muted)' }}>
                 {appliedResult.autoSetupOk
-                  ? 'Linked to Cloud VPS and verified online. You can generate vouchers now.'
-                  : 'Linked to Cloud VPS. Tunnel is finishing handshake — ready in a few seconds.'}
+                  ? 'Verified live & online through Cloud VPS. You can generate vouchers now.'
+                  : 'WireGuard tunnel & HTTPS API applied on router. Make sure the router has internet (WAN) and tap Check Online in ~10 seconds.'}
               </span>
             </div>
           </div>

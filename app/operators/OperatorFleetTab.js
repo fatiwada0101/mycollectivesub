@@ -476,7 +476,11 @@ export default function OperatorFleetTab({
               onOpenVouchers={onOpenVouchers}
               onSuccess={async (result) => {
                 if (result?.router?.id) onSelectRouter(result.router.id);
-                setNotice(`"${result?.router?.name || 'Router'}" configured automatically over Wi-Fi.`);
+                setNotice(
+                  result?.autoSetupOk
+                    ? `"${result?.router?.name || 'Router'}" ${result?.reconnected ? 'reconnected' : 'connected'} and verified online!`
+                    : `"${result?.router?.name || 'Router'}" configured over Wi-Fi — tap Check Online once the router has internet.`
+                );
                 await onRefreshAll();
               }}
             />

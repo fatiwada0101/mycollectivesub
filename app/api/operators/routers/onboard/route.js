@@ -65,6 +65,53 @@ async function resolveHubAndSlot() {
   return { hub, slot };
 }
 
+const GENERIC_DEFAULT_ROUTER_NAMES = new Set(['', 'mikrotik', 'my-mikrotik']);
+
+async function findOwnedRouterToReconnect(ownerId, { wgPublicKey = '', routerName = '' } = {}) {
+  try {
+    const table = supabaseAdmin.from('routers');
+    if (typeof table?.select !== 'function') return null;
+    const query = table.select('*');
+    if (typeof query?.eq !== 'function') return null;
+    const { data: ownedRouters, error } = await query.eq('owner_id', ownerId);
+    if (error || !Array.isArray(ownedRouters) || ownedRouters.length === 0) return null;
+
+    const cleanKey = String(wgPublicKey || '').trim();
+    if (cleanKey) {
+      const exactKeyMatch = ownedRouters.find((r) => r && r.wg_public_key && r.wg_public_key === cleanKey);
+      if (exactKeyMatch) return exactKeyMatch;
+    }
+
+    const norm = (val) => String(val || '').trim().toLowerCase();
+    const targetName = norm(routerName);
+    if (!targetName) return null;
+
+    const byRecency = (a, b) =>
+      Date.parse(b?.updated_at || b?.last_seen_at || b?.created_at || 0) -
+      Date.parse(a?.updated_at || a?.last_seen_at || a?.created_at || 0);
+
+    const sameName = ownedRouters.filter((r) => r && norm(r.name) === targetName).sort(byRecency);
+    if (sameName.length === 0) return null;
+
+    // Prefer reconnecting an offline or incomplete setup row (e.g. after factory reset or retry)
+    const offlineOrPending = sameName.find(
+      (r) =>
+        r.status !== 'online' ||
+        ['pending_apply', 'pending_bootstrap', 'awaiting_vps'].includes(r.onboarding_status)
+    );
+    if (offlineOrPending) return offlineOrPending;
+
+    // For an explicit custom router name (e.g. "Rimi"), also reconnect instead of duplicating.
+    // For generic factory default ("MikroTik"), avoid hijacking an actively online different router.
+    if (!GENERIC_DEFAULT_ROUTER_NAMES.has(targetName)) {
+      return sameName[0];
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 const DEFAULTS_APPLIED = {
   expiry_policy: 'first_login',
   offline_wall_clock_expiry: true,
@@ -123,13 +170,28 @@ export async function POST(request) {
       const rawDns = body.dns_name !== undefined
         ? String(body.dns_name || 'hotspot.mycollectivesub.net').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '') || 'hotspot.mycollectivesub.net'
         : null;
+      const requestedName = String(body.router_name || body.name || '').trim().slice(0, 100);
 
+      let existing = null;
+      let autoReconnected = false;
       if (existingRouterId) {
         const authz = await getAuthorizedOperatorRouter(user.id, existingRouterId);
         if (!authz || authz.role !== 'owner') {
           return reply({ success: false, error: 'Router not found on your account.' }, 404);
         }
-        const existing = authz.router;
+        existing = authz.router;
+      } else {
+        const matched = await findOwnedRouterToReconnect(user.id, {
+          wgPublicKey,
+          routerName: requestedName,
+        });
+        if (matched) {
+          existing = matched;
+          autoReconnected = true;
+        }
+      }
+
+      if (existing) {
         let hub = null;
         let tunnelIp = existing.wg_tunnel_ip || null;
         let externalPort = Number(existing.port) || null;
@@ -161,7 +223,7 @@ export async function POST(request) {
           );
         }
 
-        const resolvedName = String(body.router_name || body.name || existing.name || '').trim().slice(0, 100) || existing.name;
+        const resolvedName = requestedName || existing.name;
         const apiUsername = existing.username || 'mycollectivesub';
         const apiPassword = existing.password || generateApiPassword(20);
         const pollingSecret = existing.polling_secret || generateBootstrapToken().slice(0, 48);
@@ -190,9 +252,8 @@ export async function POST(request) {
             password: apiPassword,
             use_ssl: true,
             polling_secret: pollingSecret,
-            onboarding_status: 'active',
-            status: 'online',
-            last_seen_at: nowIso,
+            onboarding_status: 'pending_apply',
+            status: 'offline',
             bootstrap_token_hash: null,
             bootstrap_expires_at: null,
             updated_at: nowIso,
@@ -224,6 +285,8 @@ export async function POST(request) {
         return reply({
           success: true,
           mode: 'local_connector',
+          reconnected: true,
+          auto_reconnected: autoReconnected,
           router: sanitizeOperatorRouter(updatedRouter),
           vps: {
             id: hub.id,
@@ -241,7 +304,7 @@ export async function POST(request) {
         });
       }
 
-      const routerName = String(body.router_name || body.name || '').trim().slice(0, 100);
+      const routerName = requestedName;
       const identity = String(body.identity || routerName).trim().slice(0, 100);
       const locationId = body.location_id && UUID_RE.test(body.location_id) ? body.location_id : null;
       const dnsName = rawDns || 'hotspot.mycollectivesub.net';
@@ -298,14 +361,13 @@ export async function POST(request) {
           use_ssl: true,
           dns_name: dnsName,
           hotspot_server_name: 'hotspot1',
-          status: 'online',
-          last_seen_at: nowIso,
+          status: 'offline',
           is_active: true,
           vps_hub_id: hub.id,
           wg_tunnel_ip: slot.wg_tunnel_ip,
           wg_public_key: wgPublicKey,
           polling_secret: pollingSecret,
-          onboarding_status: 'active',
+          onboarding_status: 'pending_apply',
         })
         .select('*, locations(id, name, address, latitude, longitude)')
         .single();
@@ -323,6 +385,7 @@ export async function POST(request) {
       return reply({
         success: true,
         mode: 'local_connector',
+        reconnected: false,
         router: sanitizeOperatorRouter(savedRouter),
         vps: {
           id: hub.id,
@@ -345,13 +408,23 @@ export async function POST(request) {
     const tokenHash = hashBootstrapToken(rawToken);
     const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
 
-    // Refresh setup command for an existing owned router
+    // Refresh setup command for an existing owned router (explicit router_id or matching offline/same-name router)
+    const bootstrapRequestedName = String(body.router_name || body.name || '').trim().slice(0, 100);
+    let bootstrapExisting = null;
     if (existingRouterId) {
       const authz = await getAuthorizedOperatorRouter(user.id, existingRouterId);
       if (!authz || authz.role !== 'owner') {
         return reply({ success: false, error: 'Router not found on your account.' }, 404);
       }
-      const existing = authz.router;
+      bootstrapExisting = authz.router;
+    } else if (bootstrapRequestedName) {
+      bootstrapExisting = await findOwnedRouterToReconnect(user.id, {
+        routerName: bootstrapRequestedName,
+      });
+    }
+
+    if (bootstrapExisting) {
+      const existing = bootstrapExisting;
       let hub = null;
       let slotUpdates = {};
 

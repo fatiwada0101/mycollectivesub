@@ -59,6 +59,13 @@ public class MikroTikLocalPlugin extends Plugin {
 
     private static final int[] DEFAULT_PORTS = new int[]{8728, 443, 80, 8729};
 
+    /** Signals a RouterOS command-level error (!trap/!fatal) AFTER successful authentication. */
+    private static final class RouterCommandException extends Exception {
+        RouterCommandException(String message) {
+            super(message);
+        }
+    }
+
     private static byte[] encodeLength(int len) {
         if (len < 0x80) return new byte[]{(byte) len};
         if (len < 0x4000) return new byte[]{(byte) ((len >> 8) | 0x80), (byte) (len & 0xff)};
@@ -134,7 +141,7 @@ public class MikroTikLocalPlugin extends Plugin {
             } else if ("!trap".equals(type) || "!fatal".equals(type)) {
                 traps.add(obj.getString("message", "RouterOS command error"));
             } else if ("!done".equals(type)) {
-                if (!traps.isEmpty()) throw new Exception(String.join("; ", traps));
+                if (!traps.isEmpty()) throw new RouterCommandException(String.join("; ", traps));
                 return rows;
             }
         }
@@ -297,7 +304,7 @@ public class MikroTikLocalPlugin extends Plugin {
         Socket socket = null;
         try {
             raw.connect(new InetSocketAddress(host, port), 5000);
-            raw.setSoTimeout(30000);
+            raw.setSoTimeout(45000);
             if (useTls) {
                 SSLSocketFactory factory = createTrustAllSslSocketFactory();
                 SSLSocket ssl = (SSLSocket) factory.createSocket(raw, host, port, true);
@@ -314,7 +321,11 @@ public class MikroTikLocalPlugin extends Plugin {
             loginWords.add("/login");
             loginWords.add("=name=" + username);
             loginWords.add("=password=" + password);
-            runBinaryCommand(in, out, loginWords);
+            try {
+                runBinaryCommand(in, out, loginWords);
+            } catch (RouterCommandException loginErr) {
+                throw new Exception(loginErr.getMessage(), loginErr);
+            }
 
             JSArray results = new JSArray();
             if (commands != null) {
@@ -399,7 +410,7 @@ public class MikroTikLocalPlugin extends Plugin {
                 https.setHostnameVerifier((hostname, session) -> true);
             }
             conn.setConnectTimeout(5000);
-            conn.setReadTimeout(30000);
+            conn.setReadTimeout(45000);
             conn.setRequestMethod(method);
             conn.setRequestProperty("Authorization", authHeader);
             conn.setRequestProperty("Content-Type", "application/json");
@@ -515,6 +526,10 @@ public class MikroTikLocalPlugin extends Plugin {
                     ret.put("transport", transport);
                     ret.put("results", results);
                     call.resolve(ret);
+                    return;
+                } catch (RouterCommandException rce) {
+                    String msg = rce.getMessage() != null ? rce.getMessage() : "RouterOS command rejected";
+                    call.reject("RouterOS setup error on " + host + " (port " + p + "): " + msg, rce);
                     return;
                 } catch (Exception e) {
                     String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();

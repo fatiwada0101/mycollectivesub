@@ -40,7 +40,7 @@ async function handleHeartbeat(request) {
     // 1. Look up router by polling_secret
     const { data: router, error: findErr } = await supabaseAdmin
       .from('routers')
-      .select('id, name, identity, ip_address, port, status, connection_mode, polling_secret')
+      .select('id, name, identity, ip_address, port, status, onboarding_status, connection_mode, polling_secret')
       .eq('polling_secret', cleanSecret)
       .maybeSingle();
 
@@ -93,6 +93,7 @@ async function handleHeartbeat(request) {
       status: 'online',
       last_seen_at: now,
       updated_at: now,
+      ...(router.onboarding_status === 'pending_apply' ? { onboarding_status: 'active' } : {}),
     };
 
     let ipUpdated = false;
