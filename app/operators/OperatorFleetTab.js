@@ -51,6 +51,7 @@ export default function OperatorFleetTab({
   locations = [],
   selectedRouterId = '',
   initialConfigRouterId = '',
+  initialConfigView = 'menu',
   onClearInitialConfig = () => {},
   onSelectRouter = () => {},
   onRefreshAll = () => {},
@@ -61,13 +62,14 @@ export default function OperatorFleetTab({
   const [setupMode, setSetupMode] = useState('wifi'); // 'wifi' | 'zerotouch' | 'manual'
   const [wifiTargetRouter, setWifiTargetRouter] = useState(null);
   const [configuringRouter, setConfiguringRouter] = useState(null);
+  const [configuringView, setConfiguringView] = useState('menu');
   const [showMoreOptions, setShowMoreOptions] = useState(false);
 
   // Zero-touch 1-line onboarding form
   const [onboardForm, setOnboardForm] = useState({
     router_name: '',
     location_id: '',
-    setup_preset: 'existing',
+    setup_preset: 'quick_ticket',
     dns_name: 'hotspot.africannetwork.net',
     dns_servers: '1.1.1.1,8.8.8.8',
   });
@@ -121,11 +123,12 @@ export default function OperatorFleetTab({
       const target = routers.find((r) => r.id === initialConfigRouterId);
       if (target) {
         setConfiguringRouter(target);
+        setConfiguringView(initialConfigView || 'menu');
         setSetupOpen(false);
         onClearInitialConfig();
       }
     }
-  }, [initialConfigRouterId, routers, onClearInitialConfig]);
+  }, [initialConfigRouterId, initialConfigView, routers, onClearInitialConfig]);
 
   // Auto-poll router status while waiting for the user to paste the 1-line command
   useEffect(() => {
@@ -609,26 +612,19 @@ export default function OperatorFleetTab({
                         </label>
                       </div>
 
-                      <div className="mt-radio-row" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(125px, 1fr))' }}>
-                        <label className={`mt-radio-card${onboardForm.setup_preset === 'existing' ? ' mt-radio-card-active' : ''}`}>
-                          <input
-                            type="radio"
-                            name="router_setup_preset"
-                            checked={onboardForm.setup_preset === 'existing'}
-                            onChange={() => setOnboardForm((p) => ({ ...p, setup_preset: 'existing' }))}
-                            style={{ width: 16, minHeight: 0 }}
-                          />
-                          <span>Keep existing</span>
-                        </label>
-                        <label className={`mt-radio-card${onboardForm.setup_preset === 'quick_ticket' ? ' mt-radio-card-active' : ''}`}>
+                      <div className="mt-radio-row" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))' }}>
+                        <label className={`mt-radio-card${onboardForm.setup_preset === 'quick_ticket' ? ' mt-radio-card-active' : ''}`} style={{ alignItems: 'flex-start' }}>
                           <input
                             type="radio"
                             name="router_setup_preset"
                             checked={onboardForm.setup_preset === 'quick_ticket'}
                             onChange={() => setOnboardForm((p) => ({ ...p, setup_preset: 'quick_ticket' }))}
-                            style={{ width: 16, minHeight: 0 }}
+                            style={{ width: 16, minHeight: 0, marginTop: 2 }}
                           />
-                          <span>MikroTicket Style</span>
+                          <span style={{ display: 'grid', gap: 3 }}>
+                            <span>MikroTicket Style</span>
+                            <span className="mt-rec-badge">Recommended</span>
+                          </span>
                         </label>
                         <label className={`mt-radio-card${onboardForm.setup_preset === 'african_network' ? ' mt-radio-card-active' : ''}`}>
                           <input
@@ -639,6 +635,16 @@ export default function OperatorFleetTab({
                             style={{ width: 16, minHeight: 0 }}
                           />
                           <span>African Network</span>
+                        </label>
+                        <label className={`mt-radio-card${onboardForm.setup_preset === 'existing' ? ' mt-radio-card-active' : ''}`}>
+                          <input
+                            type="radio"
+                            name="router_setup_preset"
+                            checked={onboardForm.setup_preset === 'existing'}
+                            onChange={() => setOnboardForm((p) => ({ ...p, setup_preset: 'existing' }))}
+                            style={{ width: 16, minHeight: 0 }}
+                          />
+                          <span>Keep existing</span>
                         </label>
                       </div>
                       {onboardForm.setup_preset !== 'existing' && (
@@ -827,8 +833,10 @@ export default function OperatorFleetTab({
       {/* Live DNS, HotSpot Preset, Portal & Free Trial Configuration Drawer */}
       {configuringRouter && (
         <OperatorRouterConfigPanel
+          key={`${configuringRouter.id}:${configuringView}`}
           router={configuringRouter}
-          onClose={() => setConfiguringRouter(null)}
+          initialView={configuringView}
+          onClose={() => { setConfiguringRouter(null); setConfiguringView('menu'); }}
           onUpdated={onRefreshAll}
         />
       )}
@@ -858,12 +866,15 @@ export default function OperatorFleetTab({
                 <div className="mt-router-row">
                   <div className="mt-router-left">
                     <span
-                      className={`mt-status-dot ${isOnline ? 'mt-dot-online' : isPending ? 'mt-dot-waiting' : 'mt-dot-offline'}`}
-                      style={{ marginTop: 6 }}
-                    />
+                      className={`mt-ring-status ${isOnline ? 'mt-ring-online' : isPending ? 'mt-ring-waiting' : 'mt-ring-offline'}`}
+                      style={{ marginTop: 3 }}
+                      aria-hidden="true"
+                    >
+                      <span className="mt-ring-core" />
+                    </span>
                     <div style={{ minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                        <strong style={{ fontSize: '.98rem', color: 'var(--an-ink)' }}>{r.name}</strong>
+                        <strong style={{ fontSize: '1.02rem', color: 'var(--an-ink)' }}>{r.name}</strong>
                         <span className={`mt-router-chip ${isOnline ? 'mt-chip-online' : isPending ? 'mt-chip-waiting' : 'mt-chip-offline'}`}>
                           {isOnline ? 'Online' : isPending ? 'Waiting for setup' : 'Offline'}
                         </span>
@@ -871,6 +882,7 @@ export default function OperatorFleetTab({
                       <div className="mt-ticket-meta" style={{ marginTop: 4 }}>
                         <span>{tele?.model || r.model || 'MikroTik'}</span>
                         {(tele?.version || r.ros_version) && <span>· v{tele?.version || r.ros_version}</span>}
+                        {r.hardware_serial && <span style={{ fontFamily: 'monospace' }}>· {r.hardware_serial}</span>}
                         {r.locations?.name && <span>· {r.locations.name}</span>}
                         <span>· {formatLastSeen(r.last_seen_at)}</span>
                       </div>
@@ -911,13 +923,25 @@ export default function OperatorFleetTab({
                 </div>
 
                 {canEdit && (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, paddingTop: 6, borderTop: '1px solid var(--an-border)', fontSize: '.8rem' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, paddingTop: 8, borderTop: '1px solid var(--an-border)', fontSize: '.8rem', alignItems: 'center' }}>
+                    <button
+                      type="button"
+                      className="an-text-link"
+                      style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 800 }}
+                      onClick={() => {
+                        setConfiguringRouter(r);
+                        setConfiguringView('setup');
+                      }}
+                    >
+                      <ShieldIcon size={13} /> MikroTicket Setup
+                    </button>
                     <button
                       type="button"
                       className="an-text-link"
                       style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}
                       onClick={() => {
-                        setConfiguringRouter((prev) => (prev?.id === r.id ? null : r));
+                        setConfiguringRouter((prev) => (prev?.id === r.id && configuringView === 'menu' ? null : r));
+                        setConfiguringView('menu');
                       }}
                     >
                       <GlobeIcon size={13} /> Router Settings

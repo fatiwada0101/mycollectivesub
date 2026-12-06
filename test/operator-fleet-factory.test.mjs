@@ -1247,9 +1247,10 @@ test('hotspot presets, clean PIN/User portal, WiFi 6 expiry kick, paused/user-pa
       if (path === '/rest/ip/hotspot') return new Response(JSON.stringify([{ '.id': '*H1', name: 'an-hs-1', interface: 'bridge', profile: 'an-hsp-1' }]), { status: 200 });
       if (path === '/rest/ip/hotspot/profile') return new Response(JSON.stringify([{ '.id': '*P1', name: 'an-hsp-1', 'dns-name': 'hotspot.old.ng', 'login-by': 'cookie,http-chap,http-pap,mac-cookie', 'html-directory': 'hotspot' }]), { status: 200 });
       if (path === '/rest/ip/firewall/filter') return new Response(JSON.stringify([{ '.id': '*F1', action: 'fasttrack-connection', disabled: 'false' }]), { status: 200 });
+      if (path === '/rest/system/scheduler') return new Response(JSON.stringify([{ '.id': '*SC1', name: 'an-voucher-expiry-v1', interval: '10s' }]), { status: 200 });
       return new Response(JSON.stringify([]), { status: 200 });
     },
-    AbortSignal, URL, Date, Array, Object, String, Number, Boolean, Error, Promise, JSON, encodeURIComponent,
+    AbortSignal, URL, Date, Array, Object, Set, String, Number, Boolean, Error, Promise, JSON, encodeURIComponent,
   });
 
   // Unauthenticated blocked
@@ -1311,6 +1312,39 @@ test('hotspot presets, clean PIN/User portal, WiFi 6 expiry kick, paused/user-pa
   }));
   assert.equal(ssidRes.status, 200);
   assert.ok(restWrites.some((w) => w.path === '/rest/interface/wifi/set' && w.body['configuration.ssid'] === 'Kano-Fast-5G'));
+
+  // Owner updates Automatic Cut-Off interval
+  const cutoffRes = await cfgApi.POST(new Request('https://example.invalid/api/operators/routers/configure', {
+    method: 'POST',
+    body: JSON.stringify({ router_id: routerId, action: 'update_cutoff', interval: '2m' }),
+  }));
+  assert.equal(cutoffRes.status, 200);
+  assert.ok(restWrites.some((w) => w.path === '/rest/system/scheduler/set' && w.body['.id'] === '*SC1' && w.body.interval === '2m'));
+
+  // Safe migration of an already-configured router with a different HotSpot server & profile
+  const migrateCmds = presetsMod.buildQuickHotspotApiBatch({
+    lanIp: '10.5.50.1',
+    bridgeName: 'bridge-guest',
+    dnsName: 'wifi.migrated.ng',
+    dnsServers: '1.1.1.1,8.8.8.8',
+    existingHsServers: [{ '.id': '*HS9', name: 'legacy-hs', interface: 'bridge-guest', profile: 'legacy-prof', disabled: 'true' }],
+    existingHsProfiles: [{ '.id': '*HP9', name: 'legacy-prof', 'dns-name': 'old.local' }],
+  });
+  assert.ok(migrateCmds.some((c) => c.path === '/ip/hotspot/profile/set' && c.params['.id'] === '*HP9' && c.params['dns-name'] === 'wifi.migrated.ng'));
+  assert.ok(migrateCmds.some((c) => c.path === '/ip/hotspot/set' && c.params['.id'] === '*HS9' && c.params.profile === 'legacy-prof' && c.params.disabled === 'no'));
+  assert.ok(!migrateCmds.some((c) => c.path === '/ip/hotspot/add'), 'must update existing HotSpot server in place without creating duplicates');
+
+  // Verify MikroTicket visual design system & Recommended default preset guards
+  const [cssSrc, wifiSetupSrc, cfgPanelSrc, voucherFactorySrc] = await Promise.all([
+    read('app/platform.css'),
+    read('app/operators/OperatorWifiAutoSetup.js'),
+    read('app/operators/OperatorRouterConfigPanel.js'),
+    read('app/operators/OperatorVoucherFactory.js'),
+  ]);
+  assert.ok(cssSrc.includes('#d81b53') && cssSrc.includes('.mt-underline-tabs') && cssSrc.includes('.mt-cutoff-group'));
+  assert.ok(wifiSetupSrc.includes("setup_preset: 'quick_ticket'") && wifiSetupSrc.includes('Recommended'));
+  assert.ok(cfgPanelSrc.includes('Hotspot Setup (') && cfgPanelSrc.includes('Automatic Cut-Off'));
+  assert.ok(voucherFactorySrc.includes('Preview of the ticket') && voucherFactorySrc.includes('Output Format'));
 });
 
 test('reset-router onboarding deduplicates owned routers, starts offline until verified, and falls back to RouterOS CLI cert repair', async () => {

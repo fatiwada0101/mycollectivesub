@@ -105,6 +105,7 @@ export default function OperatorPage() {
   const [isAppMode, setIsAppMode] = useState(false);
   const [studioTheme, setStudioTheme] = useState('midnight');
   const [openConfigRouterId, setOpenConfigRouterId] = useState('');
+  const [openConfigView, setOpenConfigView] = useState('menu');
   const announcedPayment = useRef(null);
 
   useEffect(() => {
@@ -598,10 +599,11 @@ export default function OperatorPage() {
                       setSelectionMode('fleet');
                       setSelectedFleetRouterId(id);
                     }}
-                    onOpenRouterConfig={id => {
+                    onOpenRouterConfig={(id, view = 'menu') => {
                       setSelectionMode('fleet');
                       setSelectedFleetRouterId(id);
                       setOpenConfigRouterId(id);
+                      setOpenConfigView(view || 'menu');
                       goToDashboardSection('connection');
                     }}
                     studioTheme={studioTheme}
@@ -616,7 +618,8 @@ export default function OperatorPage() {
                       locations={fleetLocations}
                       selectedRouterId={dashState.activeFleetRouter?.id || ''}
                       initialConfigRouterId={openConfigRouterId}
-                      onClearInitialConfig={() => setOpenConfigRouterId('')}
+                      initialConfigView={openConfigView}
+                      onClearInitialConfig={() => { setOpenConfigRouterId(''); setOpenConfigView('menu'); }}
                       onSelectRouter={id => {
                         setSelectionMode('fleet');
                         setSelectedFleetRouterId(id);

@@ -101,14 +101,22 @@ export default function OperatorVoucherFactory({
   const [pageSize, setPageSize] = useState(20);
   const [showPrintModal, setShowPrintModal] = useState(false);
   const [showTicketSettings, setShowTicketSettings] = useState(false);
+  const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [outputMode, setOutputMode] = useState('screen'); // 'screen' | 'thermal' | 'pdf_a4' | 'pdf_a3'
   const [ticketPrefs, setTicketPrefs] = useState({
     showEnterprise: true,
+    enterpriseName: '',
     showWifiName: true,
+    wifiSsid: '',
     showPrice: true,
+    currency: '₦',
     showSerial: true,
     showQr: true,
     showPlanName: true,
+    showTimestamp: true,
     showDns: true,
+    showPoweredBy: true,
+    showPreviewBeforeCreate: true,
     showNote: true,
     noteText: 'Keep the ticket during the service',
   });
@@ -151,9 +159,9 @@ export default function OperatorVoucherFactory({
     loadBatchHistory();
   }, [loadBatchHistory]);
 
-  async function handleGenerate(event) {
-    event.preventDefault();
+  async function executeGenerate() {
     if (!activeRouter || genBusy) return;
+    setShowPreviewModal(false);
     setGenBusy(true);
     setError('');
     setNotice('');
@@ -185,12 +193,25 @@ export default function OperatorVoucherFactory({
           ? `Queued ${payload.generated} vouchers for "${activeRouter.name}".`
           : `Created ${payload.generated} vouchers on "${activeRouter.name}".`
       );
+      if (outputMode !== 'screen' && (payload.vouchers || []).length > 0) {
+        setShowPrintModal(true);
+      }
       await loadBatchHistory();
     } catch (err) {
       setError(err.message);
     } finally {
       setGenBusy(false);
     }
+  }
+
+  function handleGenerate(event) {
+    event.preventDefault();
+    if (!activeRouter || genBusy) return;
+    if (ticketPrefs.showPreviewBeforeCreate) {
+      setShowPreviewModal(true);
+      return;
+    }
+    executeGenerate();
   }
 
   async function handleLoadBatch(batch) {
@@ -458,13 +479,13 @@ export default function OperatorVoucherFactory({
               </div>
             )}
 
-            {/* MikroTicket Simple | Advanced Segmented Tabs */}
-            <div className="mt-seg-tabs" role="tablist">
+            {/* MikroTicket Underline Simple | Advanced Tabs */}
+            <div className="mt-underline-tabs" role="tablist">
               <button
                 type="button"
                 role="tab"
                 aria-selected={configTab === 'simple'}
-                className={`mt-seg-tab${configTab === 'simple' ? ' mt-seg-tab-active' : ''}`}
+                className={`mt-underline-tab${configTab === 'simple' ? ' mt-underline-tab-active' : ''}`}
                 onClick={() => setConfigTab('simple')}
               >
                 Simple
@@ -473,7 +494,7 @@ export default function OperatorVoucherFactory({
                 type="button"
                 role="tab"
                 aria-selected={configTab === 'advanced'}
-                className={`mt-seg-tab${configTab === 'advanced' ? ' mt-seg-tab-active' : ''}`}
+                className={`mt-underline-tab${configTab === 'advanced' ? ' mt-underline-tab-active' : ''}`}
                 onClick={() => setConfigTab('advanced')}
               >
                 Advanced
@@ -606,6 +627,18 @@ export default function OperatorVoucherFactory({
                       placeholder="e.g. 1 Day Pass"
                       required
                     />
+                  </label>
+                  <label>
+                    Output Format
+                    <select
+                      value={outputMode}
+                      onChange={(e) => setOutputMode(e.target.value)}
+                    >
+                      <option value="screen">Ticket on screen</option>
+                      <option value="thermal">Thermal printer (58mm / 80mm)</option>
+                      <option value="pdf_a4">PDF file in A4 size</option>
+                      <option value="pdf_a3">PDF file in A3 size</option>
+                    </select>
                   </label>
                   <label>
                     Quantity (1–100)
@@ -783,7 +816,7 @@ export default function OperatorVoucherFactory({
               <div className="mt-ticket-paper">
                 {ticketPrefs.showEnterprise && (
                   <div style={{ fontSize: '.86rem', fontWeight: 800, color: '#0f172a' }}>
-                    {businessName || activeRouter?.name || 'African Network Wi-Fi'}
+                    {ticketPrefs.enterpriseName || businessName || activeRouter?.name || 'African Network Wi-Fi'}
                   </div>
                 )}
                 {ticketPrefs.showSerial && (
@@ -793,7 +826,7 @@ export default function OperatorVoucherFactory({
                   {(form.prefix || '') + 'X'.repeat(Math.min(10, Math.max(4, Number(form.code_length) || 7)))}
                 </div>
                 {form.login_mode === 'user_pass' && (
-                  <div style={{ fontSize: '.72rem', fontWeight: 700, color: '#1d4ed8', marginTop: -4, marginBottom: 4 }}>
+                  <div style={{ fontSize: '.72rem', fontWeight: 700, color: '#be1245', marginTop: -4, marginBottom: 4 }}>
                     Pass: {'*'.repeat(Math.min(10, Math.max(4, Number(form.password_length) || 6)))}
                   </div>
                 )}
@@ -804,12 +837,12 @@ export default function OperatorVoucherFactory({
                 )}
                 {ticketPrefs.showPrice && (
                   <div style={{ fontSize: '.86rem', fontWeight: 850, color: '#0f172a', marginTop: 2 }}>
-                    ₦{Number(form.price || 0).toLocaleString()}
+                    {ticketPrefs.currency || '₦'}{Number(form.price || 0).toLocaleString()}
                   </div>
                 )}
                 {ticketPrefs.showWifiName && (
                   <div style={{ fontSize: '.74rem', color: '#334155', marginTop: 2 }}>
-                    Wi-Fi: {activeRouter?.name || 'HotSpot Wi-Fi'}
+                    {ticketPrefs.wifiSsid || activeRouter?.name || 'HotSpot Wi-Fi'}
                   </div>
                 )}
                 {ticketPrefs.showQr && (
@@ -821,24 +854,61 @@ export default function OperatorVoucherFactory({
                 )}
                 <div style={{ fontSize: '.67rem', color: '#64748b', lineHeight: 1.45 }}>
                   <div>{form.upload_speed}/{form.download_speed} · {form.devices} device{Number(form.devices) === 1 ? '' : 's'}</div>
+                  {ticketPrefs.showTimestamp && <div>{new Date().toISOString().slice(0, 16).replace('T', ' ')}</div>}
                   {ticketPrefs.showDns && <div>{activeRouter?.dns_name || 'hotspot.africannetwork.net'}</div>}
                   {ticketPrefs.showNote && ticketPrefs.noteText && <div>{ticketPrefs.noteText}</div>}
+                  {ticketPrefs.showPoweredBy && <div style={{ marginTop: 2, fontWeight: 700 }}>Powered by African Network</div>}
                 </div>
               </div>
             </div>
 
             {showTicketSettings && (
               <div className="mt-card mt-stack" style={{ gap: 8 }}>
-                <strong style={{ fontSize: '.88rem' }}>Ticket Print Settings</strong>
+                <strong style={{ fontSize: '.9rem' }}>Ticket Settings</strong>
+                <div className="an-grid an-grid-two" style={{ gap: 8 }}>
+                  <label>
+                    Enterprise Name
+                    <input
+                      type="text"
+                      value={ticketPrefs.enterpriseName}
+                      onChange={(e) => updateTicketPref('enterpriseName', e.target.value)}
+                      placeholder={businessName || 'African Network Wi-Fi'}
+                      maxLength={48}
+                    />
+                  </label>
+                  <label>
+                    Wi-Fi Name (SSID)
+                    <input
+                      type="text"
+                      value={ticketPrefs.wifiSsid}
+                      onChange={(e) => updateTicketPref('wifiSsid', e.target.value)}
+                      placeholder={activeRouter?.name || 'HotSpot Wi-Fi'}
+                      maxLength={32}
+                    />
+                  </label>
+                </div>
+                <label>
+                  Currency Symbol
+                  <input
+                    type="text"
+                    value={ticketPrefs.currency}
+                    onChange={(e) => updateTicketPref('currency', e.target.value)}
+                    placeholder="₦"
+                    maxLength={6}
+                  />
+                </label>
                 {[
-                  ['showEnterprise', 'Show business name'],
-                  ['showWifiName', 'Show Wi-Fi SSID'],
-                  ['showPrice', 'Show price (₦)'],
+                  ['showEnterprise', 'Show Enterprise Name'],
+                  ['showWifiName', 'Show Wi-Fi name'],
+                  ['showPrice', 'Show price'],
                   ['showSerial', 'Show ticket number (#)'],
-                  ['showQr', 'Show QR code'],
+                  ['showQr', 'Show QR Code'],
                   ['showPlanName', 'Show plan name'],
-                  ['showDns', 'Show login DNS'],
-                  ['showNote', 'Show footer note'],
+                  ['showTimestamp', 'Show creation date and time'],
+                  ['showDns', 'Show "DNS"'],
+                  ['showPoweredBy', 'Show "Powered by African Network"'],
+                  ['showPreviewBeforeCreate', 'Preview of the ticket before creating'],
+                  ['showNote', 'Show "Note"'],
                 ].map(([key, label]) => (
                   <label key={key} className="mt-switch-row" style={{ padding: '9px 12px' }}>
                     <span style={{ fontSize: '.8rem' }}>{label}</span>
@@ -1095,13 +1165,106 @@ export default function OperatorVoucherFactory({
         </section>
       )}
 
+      {/* MikroTicket "Preview of the ticket" Modal before Creating */}
+      {showPreviewModal && (
+        <div className="mt-modal-backdrop" role="dialog" aria-modal="true" aria-label="Preview of the ticket">
+          <div className="mt-modal-card">
+            <div style={{ borderBottom: '1px solid var(--an-border)', paddingBottom: 10 }}>
+              <strong style={{ fontSize: '1.12rem' }}>Preview of the ticket</strong>
+            </div>
+            <div className="mt-ticket-paper" style={{ margin: '0 auto' }}>
+              <div className="mt-amber-tip" style={{ marginBottom: 10 }}>
+                ℹ Preview the ticket, click &apos;Create tickets&apos; to complete the process
+              </div>
+              {ticketPrefs.showEnterprise && (
+                <div style={{ fontSize: '.9rem', fontWeight: 800, color: '#0f172a' }}>
+                  {ticketPrefs.enterpriseName || businessName || activeRouter?.name || 'African Network Wi-Fi'}
+                </div>
+              )}
+              {ticketPrefs.showSerial && <div style={{ fontSize: '.72rem', color: '#64748b', marginTop: 2 }}>#1</div>}
+              <div className="mt-ticket-pin-box">
+                {(form.prefix || '') + 'X'.repeat(Math.min(10, Math.max(4, Number(form.code_length) || 7)))}
+              </div>
+              {ticketPrefs.showPlanName && (
+                <div style={{ fontSize: '.82rem', fontWeight: 700, color: '#1e293b' }}>{form.plan_name || '1 Day Pass'}</div>
+              )}
+              {ticketPrefs.showPrice && (
+                <div style={{ fontSize: '.9rem', fontWeight: 850, color: '#0f172a', marginTop: 2 }}>
+                  {ticketPrefs.currency || '₦'}{Number(form.price || 0).toLocaleString()}
+                </div>
+              )}
+              {ticketPrefs.showWifiName && (
+                <div style={{ fontSize: '.76rem', color: '#334155', marginTop: 2 }}>
+                  {ticketPrefs.wifiSsid || activeRouter?.name || 'HotSpot Wi-Fi'}
+                </div>
+              )}
+              {ticketPrefs.showQr && (
+                <div style={{ margin: '10px auto 6px', width: 72, height: 72, border: '1.5px solid #e2e8f0', borderRadius: 8, display: 'grid', placeItems: 'center', background: '#f8fafc' }}>
+                  <svg width="54" height="54" viewBox="0 0 24 24" fill="#0f172a" aria-hidden="true">
+                    <path d="M3 3h7v7H3V3zm2 2v3h3V5H5zm9-2h7v7h-7V3zm2 2v3h3V5h-3zM3 14h7v7H3v-7zm2 2v3h3v-3H5zm9 0h2v2h-2v-2zm3-2h4v2h-2v2h-2v-4zm-3 5h3v2h-3v-2zm4 0h3v2h-3v-2z" />
+                  </svg>
+                </div>
+              )}
+              <div style={{ fontSize: '.68rem', color: '#64748b', lineHeight: 1.45 }}>
+                {ticketPrefs.showTimestamp && <div>{new Date().toISOString().slice(0, 19).replace('T', ' ')}</div>}
+                {ticketPrefs.showDns && <div>{activeRouter?.dns_name || 'hotspot.africannetwork.net'}</div>}
+                {ticketPrefs.showNote && ticketPrefs.noteText && <div>{ticketPrefs.noteText}</div>}
+                {ticketPrefs.showPoweredBy && <div style={{ fontWeight: 700, marginTop: 2 }}>Powered by African Network</div>}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="an-text-link"
+              style={{ background: 'none', border: 0, cursor: 'pointer', fontSize: '.84rem', textAlign: 'center', fontWeight: 700 }}
+              onClick={() => {
+                setShowPreviewModal(false);
+                setShowTicketSettings(true);
+              }}
+            >
+              Go to ticket settings
+            </button>
+
+            <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: '.82rem', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={!ticketPrefs.showPreviewBeforeCreate}
+                onChange={(e) => updateTicketPref('showPreviewBeforeCreate', !e.target.checked)}
+                style={{ width: 17, height: 17 }}
+              />
+              <span>Do not show this window.</span>
+            </label>
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <button
+                type="button"
+                className="an-text-link"
+                style={{ background: 'none', border: 0, cursor: 'pointer', fontSize: '.9rem', fontWeight: 750, padding: '8px 14px' }}
+                onClick={() => setShowPreviewModal(false)}
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                className="mt-cta-primary"
+                style={{ flex: 1, minHeight: 46 }}
+                disabled={genBusy}
+                onClick={executeGenerate}
+              >
+                Create {form.quantity} ticket{Number(form.quantity) === 1 ? '' : 's'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <VoucherPrintModal
         isOpen={showPrintModal}
         onClose={() => setShowPrintModal(false)}
         vouchers={paginatedVouchers}
         allVouchers={processedVouchers}
-        brandName={businessName || activeRouter?.name || 'African Network Wi-Fi'}
-        ssid={activeRouter?.name || 'African Network Wi-Fi'}
+        brandName={ticketPrefs.enterpriseName || businessName || activeRouter?.name || 'African Network Wi-Fi'}
+        ssid={ticketPrefs.wifiSsid || activeRouter?.name || 'African Network Wi-Fi'}
         defaultPlanName={form.plan_name}
         defaultPrice={form.price}
         defaultExpiry={genResult?.expiry_label || form.expiry_type}

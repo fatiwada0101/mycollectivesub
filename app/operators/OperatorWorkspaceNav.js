@@ -262,8 +262,9 @@ export function OperatorOverview({
             <span style={{ fontSize: '.76rem', fontWeight: 700, color: 'var(--an-muted)' }}>Router information</span>
             <div className="mt-router-meta">
               <span className="mt-router-model">{modelLabel}</span>
+              {activeRouter.hardware_serial && <span className="mt-router-chip" style={{ fontFamily: 'monospace' }}>{activeRouter.hardware_serial}</span>}
               {activeRouter.identity && <span className="mt-router-chip">{activeRouter.identity}</span>}
-              {versionLabel && <span className="mt-router-chip">RouterOS {versionLabel}</span>}
+              {versionLabel && <span className="mt-router-chip">{versionLabel}</span>}
               {activeTelemetry?.uptime && activeTelemetry.uptime !== 'unknown' && (
                 <span className="mt-router-chip">Up {activeTelemetry.uptime}</span>
               )}
@@ -387,15 +388,27 @@ export function OperatorOverview({
             </button>
           </div>
 
-          {/* Quick Router Controls Shortcut Card */}
+          {/* Quick Router Controls Shortcut Card (MikroTicket Settings + 1-Tap Recommended Setup) */}
           {onOpenRouterConfig && (
             <div className="mt-menu-list">
-              <button type="button" className="mt-menu-item" onClick={() => onOpenRouterConfig(activeRouter.id)}>
+              <button type="button" className="mt-menu-item" onClick={() => onOpenRouterConfig(activeRouter.id, 'setup')}>
+                <span className="mt-menu-item-left">
+                  <span className="mt-menu-icon"><ShieldIcon size={17} /></span>
+                  <span>
+                    <span className="mt-menu-title" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      Apply MikroTicket Setup <span className="mt-rec-badge">Recommended</span>
+                    </span>
+                    <span className="mt-menu-sub">Safe 2-step HotSpot, DNS &amp; portal setup (works on fresh or existing routers)</span>
+                  </span>
+                </span>
+                <span className="mt-menu-chevron">›</span>
+              </button>
+              <button type="button" className="mt-menu-item" onClick={() => onOpenRouterConfig(activeRouter.id, 'menu')}>
                 <span className="mt-menu-item-left">
                   <span className="mt-menu-icon"><GlobeIcon size={17} /></span>
                   <span>
                     <span className="mt-menu-title">Router Settings &amp; Captive Portal</span>
-                    <span className="mt-menu-sub">DNS, Templates, Anti-Sharing, Free Trial, IP Bindings &amp; Wi-Fi</span>
+                    <span className="mt-menu-sub">Anti-Sharing, Free Trial, Portal Templates, IP Bindings, Wi-Fi &amp; Cut-Off</span>
                   </span>
                 </span>
                 <span className="mt-menu-chevron">›</span>

@@ -48,11 +48,13 @@ export default function OperatorWifiAutoSetup({
     location_id: targetRouter?.location_id || '',
     dns_name: targetRouter?.dns_name || 'hotspot.africannetwork.net',
     dns_servers: '1.1.1.1,8.8.8.8',
-    setup_preset: 'existing',
+    setup_preset: 'quick_ticket',
     enable_trial: false,
   });
   const [showExtra, setShowExtra] = useState(false);
   const [showPcTip, setShowPcTip] = useState(false);
+  const [showPass, setShowPass] = useState(false);
+  const [showHardwareGuide, setShowHardwareGuide] = useState(false);
 
   const [probing, setProbing] = useState(false);
   const [detectedRouter, setDetectedRouter] = useState(null);
@@ -270,6 +272,34 @@ export default function OperatorWifiAutoSetup({
         </div>
       )}
 
+      {/* Optional 2-Step Hardware Checklist (ether1 cable + factory sticker credentials) */}
+      <div>
+        <button
+          type="button"
+          className="an-text-link"
+          style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', fontSize: '.78rem' }}
+          onClick={() => setShowHardwareGuide((v) => !v)}
+        >
+          {showHardwareGuide ? '▾ Hide new router checklist' : '▸ First time? Where to plug internet cable & find router password'}
+        </button>
+        {showHardwareGuide && (
+          <div className="mt-bento-two" style={{ marginTop: 8, gap: 8 }}>
+            <div className="mt-wifi-radio-card">
+              <strong style={{ fontSize: '.82rem', color: 'var(--an-ink)' }}>1. Connect internet to ether1</strong>
+              <p style={{ margin: 0, fontSize: '.75rem', color: 'var(--an-muted)', lineHeight: 1.45 }}>
+                Plug the cable from your ISP / Starlink modem into <strong>port 1 (ether1)</strong> on your MikroTik until it clicks.
+              </p>
+            </div>
+            <div className="mt-wifi-radio-card">
+              <strong style={{ fontSize: '.82rem', color: 'var(--an-ink)' }}>2. Check back sticker credentials</strong>
+              <p style={{ margin: 0, fontSize: '.75rem', color: 'var(--an-muted)', lineHeight: 1.45 }}>
+                On newer MikroTik routers (e.g. hAP ax²), check the rear sticker for <code>admin</code>, factory password, and serial number.
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+
       {error && <p role="alert" className="an-form-error">{error}</p>}
 
       {appliedResult ? (
@@ -373,12 +403,33 @@ export default function OperatorWifiAutoSetup({
             </label>
             <label>
               MikroTik Password
-              <input
-                type="password"
-                value={form.local_password}
-                onChange={(e) => setForm((p) => ({ ...p, local_password: e.target.value }))}
-                placeholder="Blank if default"
-              />
+              <div style={{ position: 'relative' }}>
+                <input
+                  type={showPass ? 'text' : 'password'}
+                  value={form.local_password}
+                  onChange={(e) => setForm((p) => ({ ...p, local_password: e.target.value }))}
+                  placeholder="Blank if default"
+                  style={{ width: '100%', paddingRight: 58 }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass((v) => !v)}
+                  style={{
+                    position: 'absolute',
+                    right: 10,
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    background: 'none',
+                    border: 0,
+                    color: 'var(--an-muted)',
+                    fontSize: '.75rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {showPass ? 'Hide' : 'Show'}
+                </button>
+              </div>
             </label>
           </div>
 
@@ -400,26 +451,19 @@ export default function OperatorWifiAutoSetup({
             <span style={{ fontSize: '.8rem', fontWeight: 750, color: 'var(--an-muted)' }}>
               Configuration Preset
             </span>
-            <div className="mt-radio-row" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))' }}>
-              <label className={`mt-radio-card${form.setup_preset === 'existing' ? ' mt-radio-card-active' : ''}`}>
-                <input
-                  type="radio"
-                  name="wifi_setup_preset"
-                  checked={form.setup_preset === 'existing'}
-                  onChange={() => setForm((p) => ({ ...p, setup_preset: 'existing' }))}
-                  style={{ width: 16, minHeight: 0 }}
-                />
-                <span>Keep Existing</span>
-              </label>
-              <label className={`mt-radio-card${form.setup_preset === 'quick_ticket' ? ' mt-radio-card-active' : ''}`}>
+            <div className="mt-radio-row" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))' }}>
+              <label className={`mt-radio-card${form.setup_preset === 'quick_ticket' ? ' mt-radio-card-active' : ''}`} style={{ alignItems: 'flex-start' }}>
                 <input
                   type="radio"
                   name="wifi_setup_preset"
                   checked={form.setup_preset === 'quick_ticket'}
                   onChange={() => setForm((p) => ({ ...p, setup_preset: 'quick_ticket' }))}
-                  style={{ width: 16, minHeight: 0 }}
+                  style={{ width: 16, minHeight: 0, marginTop: 2 }}
                 />
-                <span>MikroTicket Style</span>
+                <span style={{ display: 'grid', gap: 3 }}>
+                  <span>MikroTicket Style</span>
+                  <span className="mt-rec-badge">Recommended</span>
+                </span>
               </label>
               <label className={`mt-radio-card${form.setup_preset === 'african_network' ? ' mt-radio-card-active' : ''}`}>
                 <input
@@ -431,17 +475,27 @@ export default function OperatorWifiAutoSetup({
                 />
                 <span>African Network</span>
               </label>
+              <label className={`mt-radio-card${form.setup_preset === 'existing' ? ' mt-radio-card-active' : ''}`}>
+                <input
+                  type="radio"
+                  name="wifi_setup_preset"
+                  checked={form.setup_preset === 'existing'}
+                  onChange={() => setForm((p) => ({ ...p, setup_preset: 'existing' }))}
+                  style={{ width: 16, minHeight: 0 }}
+                />
+                <span>Keep Existing</span>
+              </label>
             </div>
           </div>
 
           <p className="mt-safe-hint">
             <ShieldIcon size={15} />
             <span>
-              {form.setup_preset === 'existing'
-                ? 'Keep Existing: your HotSpot, users, DNS & portal stay untouched — we only link to Cloud VPS so you can generate vouchers.'
-                : form.setup_preset === 'quick_ticket'
-                  ? 'MikroTicket Style Preset (fresh/reset router): disables FastTrack, frees port 80, sets DNS, builds HotSpot & installs Clean PIN + User portal.'
-                  : 'African Network Preset (fresh/reset router): full HotSpot + DNS setup with branded African Network portal & Online Buy link.'}
+              {form.setup_preset === 'quick_ticket'
+                ? 'MikroTicket Style (Recommended): works on fresh OR already-configured routers — safely migrates DNS, disables FastTrack, frees port 80, updates HotSpot & installs Clean PIN + User portal without breaking Cloud VPN or vouchers.'
+                : form.setup_preset === 'african_network'
+                  ? 'African Network Preset: full HotSpot + DNS setup with branded African Network portal & Online Buy button (works on fresh or existing routers).'
+                  : 'Keep Existing: leaves your current HotSpot, DNS & portal completely untouched — only links the router to Cloud VPS.'}
             </span>
           </p>
 

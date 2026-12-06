@@ -185,7 +185,7 @@ export async function GET(request) {
       return reply({ success: false, error: cfgErr.message }, cfgErr.status || 400);
     }
 
-    const [dnsRaw, hsServersRaw, hsProfilesRaw, userProfilesRaw, filtersRaw, servicesRaw, addressesRaw, mangleRaw, bindingsRaw, wifi6Raw, legacyWifiRaw] =
+    const [dnsRaw, hsServersRaw, hsProfilesRaw, userProfilesRaw, filtersRaw, servicesRaw, addressesRaw, mangleRaw, bindingsRaw, wifi6Raw, legacyWifiRaw, bridgesRaw, schedulersRaw] =
       await Promise.all([
         routerRest(router.id, '/rest/ip/dns').catch(() => null),
         routerRest(router.id, '/rest/ip/hotspot').catch(() => []),
@@ -198,6 +198,8 @@ export async function GET(request) {
         routerRest(router.id, '/rest/ip/hotspot/ip-binding').catch(() => []),
         routerRest(router.id, '/rest/interface/wifi').catch(() => []),
         routerRest(router.id, '/rest/interface/wireless').catch(() => []),
+        routerRest(router.id, '/rest/interface/bridge').catch(() => []),
+        routerRest(router.id, '/rest/system/scheduler').catch(() => []),
       ]);
 
     const hsServers = Array.isArray(hsServersRaw) ? hsServersRaw : [];
@@ -210,6 +212,16 @@ export async function GET(request) {
     const ipBindings = Array.isArray(bindingsRaw) ? bindingsRaw : [];
     const wifi6List = Array.isArray(wifi6Raw) ? wifi6Raw : [];
     const legacyWifiList = Array.isArray(legacyWifiRaw) ? legacyWifiRaw : [];
+    const bridgeList = Array.isArray(bridgesRaw) ? bridgesRaw : [];
+    const schedulerList = Array.isArray(schedulersRaw) ? schedulersRaw : [];
+    const expirySched = schedulerList.find((s) => s?.name === 'an-voucher-expiry-v1');
+    const availableInterfaces = [
+      ...new Set([
+        ...bridgeList.map((b) => b?.name).filter(Boolean),
+        ...addresses.map((a) => a?.interface).filter((i) => i && !String(i).startsWith('wg')),
+        'bridge',
+      ]),
+    ];
 
     const primaryProf = pickPrimaryHotspotProfile(hsProfiles, hsServers);
     const { lanIp, bridgeName } = detectLanInfo(addresses, hsProfiles, hsServers);
@@ -288,12 +300,16 @@ export async function GET(request) {
         comment: b.comment || '',
       })),
       wireless: wirelessInterfaces,
+      cutoff: {
+        interval: expirySched?.interval || '10s',
+      },
       network: {
         fasttrack_enabled: fastTrackEnabled,
         fasttrack_rule_count: fastTrackRules.length,
         www_port: wwwSvc?.port ? Number(wwwSvc.port) : 80,
         lan_ip: lanIp,
         bridge_name: bridgeName,
+        interfaces: availableInterfaces,
       },
       plans: userProfiles.map((p) => ({
         id: p['.id'],
@@ -584,6 +600,39 @@ export async function POST(request) {
       return reply({ success: true, action, message: `Wi-Fi network renamed to "${ssid}".` });
     }
 
+    if (action === 'update_cutoff') {
+      const allowedIntervals = new Set(['10s', '30s', '1m', '2m', '3m']);
+      const interval = allowedIntervals.has(String(body.interval || '').trim())
+        ? String(body.interval).trim()
+        : '10s';
+      const scheds = await routerRest(router.id, '/rest/system/scheduler').catch(() => []);
+      const expirySched = (Array.isArray(scheds) ? scheds : []).find((s) => s?.name === 'an-voucher-expiry-v1');
+      if (expirySched?.['.id']) {
+        await routerRest(router.id, '/rest/system/scheduler/set', 'POST', {
+          '.id': expirySched['.id'],
+          interval,
+          disabled: 'no',
+        });
+      } else {
+        await ensureFirstLoginExpiryForAllProfiles(router.id).catch(() => {});
+        const after = await routerRest(router.id, '/rest/system/scheduler').catch(() => []);
+        const created = (Array.isArray(after) ? after : []).find((s) => s?.name === 'an-voucher-expiry-v1');
+        if (created?.['.id']) {
+          await routerRest(router.id, '/rest/system/scheduler/set', 'POST', {
+            '.id': created['.id'],
+            interval,
+            disabled: 'no',
+          }).catch(() => {});
+        }
+      }
+      return reply({
+        success: true,
+        action,
+        cutoff: { interval },
+        message: `Automatic cut-off interval updated to ${interval} on "${router.name}".`,
+      });
+    }
+
     if (action === 'reboot') {
       await routerRest(router.id, '/rest/system/reboot', 'POST', {}).catch(() => {});
       return reply({
@@ -613,11 +662,17 @@ export async function POST(request) {
         routerRest(router.id, '/rest/ip/address').catch(() => []),
       ]);
 
-      const { lanIp, bridgeName } = detectLanInfo(
+      const detected = detectLanInfo(
         Array.isArray(addresses) ? addresses : [],
         Array.isArray(hsProfiles) ? hsProfiles : [],
         Array.isArray(hsServers) ? hsServers : []
       );
+      const customLan = String(body.lan_network || body.lan_ip || '').trim().split('/')[0];
+      const lanIp = /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/.test(customLan)
+        ? customLan
+        : detected.lanIp;
+      const customIface = String(body.interface_name || '').trim().replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 48);
+      const bridgeName = customIface || detected.bridgeName;
 
       const commands = buildQuickHotspotApiBatch({
         lanIp,
@@ -683,7 +738,7 @@ export async function POST(request) {
         hotspot_server_name: serverName,
         applied_commands: applied.length,
         portal: portalRes,
-        message: `Applied ${preset === SETUP_PRESETS.AFRICAN_NETWORK ? 'African Network' : 'Quick Ticket'} HotSpot preset & portal to "${router.name}".`,
+        message: `Applied ${preset === SETUP_PRESETS.AFRICAN_NETWORK ? 'African Network' : 'MikroTicket Style (Recommended)'} HotSpot preset & portal to "${router.name}".`,
       });
     }
 
