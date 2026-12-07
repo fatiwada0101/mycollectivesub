@@ -50,6 +50,7 @@ export default function OperatorWifiAutoSetup({
     dns_servers: '1.1.1.1,8.8.8.8',
     setup_preset: 'quick_ticket',
     enable_trial: false,
+    block_sharing: true,
   });
   const [showExtra, setShowExtra] = useState(false);
   const [showPcTip, setShowPcTip] = useState(false);
@@ -159,6 +160,7 @@ export default function OperatorWifiAutoSetup({
         dnsServers: form.dns_servers.trim() || '1.1.1.1,8.8.8.8',
         setupPreset: form.setup_preset,
         enableTrial: Boolean(form.enable_trial),
+        blockSharing: form.block_sharing !== false,
         alreadyConfigured: form.setup_preset === 'existing',
         cloudUrl: window.location.origin,
         authToken: session.access_token,
@@ -492,9 +494,9 @@ export default function OperatorWifiAutoSetup({
             <ShieldIcon size={15} />
             <span>
               {form.setup_preset === 'quick_ticket'
-                ? 'MikroTicket Style (Recommended): works on fresh OR already-configured routers — safely migrates DNS, disables FastTrack, frees port 80, updates HotSpot & installs Clean PIN + User portal without breaking Cloud VPN or vouchers.'
+                ? 'MikroTicket Style (Recommended): works on fresh OR already-configured routers — safely migrates DNS, disables FastTrack, turns Hotspot Sharing OFF (TTL=1), frees port 80, updates HotSpot & installs Clean PIN + User portal without breaking Cloud VPN or vouchers.'
                 : form.setup_preset === 'african_network'
-                  ? 'African Network Preset: full HotSpot + DNS setup with branded African Network portal & Online Buy button (works on fresh or existing routers).'
+                  ? 'African Network Preset: full HotSpot + DNS setup with Hotspot Sharing OFF (TTL=1), branded African Network portal & Online Buy button (works on fresh or existing routers).'
                   : 'Keep Existing: leaves your current HotSpot, DNS & portal completely untouched — only links the router to Cloud VPS.'}
             </span>
           </p>
@@ -521,6 +523,14 @@ export default function OperatorWifiAutoSetup({
                   />
                 </label>
               </div>
+              <label className="an-checkbox">
+                <input
+                  type="checkbox"
+                  checked={!form.block_sharing}
+                  onChange={(e) => setForm((p) => ({ ...p, block_sharing: !e.target.checked }))}
+                />
+                <span>Allow Hotspot Sharing via phone Wi-Fi/Bluetooth (Off by default — Recommended)</span>
+              </label>
               <label className="an-checkbox">
                 <input
                   type="checkbox"

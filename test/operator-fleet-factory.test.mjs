@@ -1321,7 +1321,7 @@ test('hotspot presets, clean PIN/User portal, WiFi 6 expiry kick, paused/user-pa
   assert.equal(cutoffRes.status, 200);
   assert.ok(restWrites.some((w) => w.path === '/rest/system/scheduler/set' && w.body['.id'] === '*SC1' && w.body.interval === '2m'));
 
-  // Safe migration of an already-configured router with a different HotSpot server & profile
+  // Safe migration of an already-configured router with a different HotSpot server & profile + Hotspot Sharing OFF by default (TTL=1)
   const migrateCmds = presetsMod.buildQuickHotspotApiBatch({
     lanIp: '10.5.50.1',
     bridgeName: 'bridge-guest',
@@ -1333,8 +1333,29 @@ test('hotspot presets, clean PIN/User portal, WiFi 6 expiry kick, paused/user-pa
   assert.ok(migrateCmds.some((c) => c.path === '/ip/hotspot/profile/set' && c.params['.id'] === '*HP9' && c.params['dns-name'] === 'wifi.migrated.ng'));
   assert.ok(migrateCmds.some((c) => c.path === '/ip/hotspot/set' && c.params['.id'] === '*HS9' && c.params.profile === 'legacy-prof' && c.params.disabled === 'no'));
   assert.ok(!migrateCmds.some((c) => c.path === '/ip/hotspot/add'), 'must update existing HotSpot server in place without creating duplicates');
+  assert.ok(migrateCmds.some((c) => c.path === '/ip/firewall/mangle/add' && c.params.action === 'change-ttl' && c.params['new-ttl'] === 'set:1' && c.params['out-interface'] === 'bridge-guest'), 'must turn hotspot sharing OFF (TTL=1) by default');
 
-  // Verify MikroTicket visual design system & Recommended default preset guards
+  const rscLines = presetsMod.buildQuickHotspotRouterOsLines({ bridgeName: 'bridge', dnsName: 'wifi.kano.ng' });
+  assert.ok(rscLines.some((line) => line.includes('action=change-ttl') && line.includes('new-ttl=set:1')), '1-line bootstrap preset must disable hotspot sharing (TTL=1) by default');
+
+  const allowSharingCmds = presetsMod.buildQuickHotspotApiBatch({
+    lanIp: '192.168.88.1',
+    bridgeName: 'bridge',
+    blockSharing: false,
+    existingMangle: [{ '.id': '*M1', action: 'change-ttl', 'new-ttl': 'set:1', comment: 'AN Block Internet Sharing' }],
+  });
+  assert.ok(allowSharingCmds.some((c) => c.path === '/ip/firewall/mangle/remove' && c.params['.id'] === '*M1'), 'explicitly allowing hotspot sharing must remove TTL=1 mangle rule');
+
+  // apply_preset endpoint must turn hotspot sharing OFF by default
+  const presetRes = await cfgApi.POST(new Request('https://example.invalid/api/operators/routers/configure', {
+    method: 'POST',
+    body: JSON.stringify({ router_id: routerId, action: 'apply_preset', preset: 'quick_ticket', dns_name: 'wifi.kano.ng' }),
+  }));
+  assert.equal(presetRes.status, 200);
+  const presetBody = await presetRes.json();
+  assert.equal(presetBody.sharing?.blocked, true);
+
+  // Verify MikroTicket visual design system, Recommended default preset & Hotspot Sharing OFF default guards
   const [cssSrc, wifiSetupSrc, cfgPanelSrc, voucherFactorySrc] = await Promise.all([
     read('app/platform.css'),
     read('app/operators/OperatorWifiAutoSetup.js'),
@@ -1342,8 +1363,8 @@ test('hotspot presets, clean PIN/User portal, WiFi 6 expiry kick, paused/user-pa
     read('app/operators/OperatorVoucherFactory.js'),
   ]);
   assert.ok(cssSrc.includes('#d81b53') && cssSrc.includes('.mt-underline-tabs') && cssSrc.includes('.mt-cutoff-group'));
-  assert.ok(wifiSetupSrc.includes("setup_preset: 'quick_ticket'") && wifiSetupSrc.includes('Recommended'));
-  assert.ok(cfgPanelSrc.includes('Hotspot Setup (') && cfgPanelSrc.includes('Automatic Cut-Off'));
+  assert.ok(wifiSetupSrc.includes("setup_preset: 'quick_ticket'") && wifiSetupSrc.includes('Recommended') && wifiSetupSrc.includes('block_sharing: true'));
+  assert.ok(cfgPanelSrc.includes('Hotspot Setup (') && cfgPanelSrc.includes('Automatic Cut-Off') && cfgPanelSrc.includes('useState(true)') && cfgPanelSrc.includes('Hotspot Sharing:'));
   assert.ok(voucherFactorySrc.includes('Preview of the ticket') && voucherFactorySrc.includes('Output Format'));
 });
 

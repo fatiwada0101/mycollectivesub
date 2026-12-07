@@ -124,6 +124,7 @@ const server = http.createServer(async (req, res) => {
         enableTrial: Boolean(payload.enableTrial),
         trialUptime: payload.trialUptime || '30m',
         trialReset: payload.trialReset || '1d',
+        blockSharing: payload.blockSharing !== false,
         alreadyConfigured: payload.alreadyConfigured !== false,
         onProgress: (ev) => steps.push(ev),
       });
@@ -185,6 +186,7 @@ const server = http.createServer(async (req, res) => {
         enableTrial: Boolean(payload.enableTrial),
         trialUptime: payload.trialUptime || '30m',
         trialReset: payload.trialReset || '1d',
+        blockSharing: payload.blockSharing !== false,
         alreadyConfigured: payload.alreadyConfigured !== false,
         onProgress: (ev) => steps.push(ev),
       });

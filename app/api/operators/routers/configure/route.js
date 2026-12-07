@@ -500,7 +500,9 @@ export async function POST(request) {
         Array.isArray(hsServersRaw) ? hsServersRaw : []
       );
       const existingTtlRules = mangleRules.filter(
-        (m) => m?.action === 'change-ttl' && String(m.comment || '').includes('Block Internet Sharing')
+        (m) =>
+          m?.action === 'change-ttl' &&
+          (String(m.comment || '').includes('Block Internet Sharing') || String(m['new-ttl'] || '').includes('1'))
       );
 
       if (blockSharing) {
@@ -520,6 +522,7 @@ export async function POST(request) {
                 '.id': rule['.id'],
                 disabled: 'no',
                 'out-interface': bridgeName || 'bridge',
+                'new-ttl': 'set:1',
               });
             }
           }
@@ -537,8 +540,8 @@ export async function POST(request) {
         action,
         sharing: { blocked: blockSharing },
         message: blockSharing
-          ? `Blocked Wi-Fi/Bluetooth tethering (TTL=1) on "${router.name}".`
-          : `Allowed internet sharing on "${router.name}".`,
+          ? `Hotspot sharing turned OFF (TTL=1 anti-tethering active) on "${router.name}".`
+          : `Hotspot sharing turned ON (tethering allowed) on "${router.name}".`,
       });
     }
 
@@ -651,11 +654,13 @@ export async function POST(request) {
       const enableTrial = Boolean(body.enable_trial);
       const trialUptime = sanitizeDurationToken(body.trial_uptime, '30m');
       const trialReset = sanitizeDurationToken(body.trial_reset, '1d');
+      const blockSharing = body.block_sharing !== false;
 
-      const [services, filters, nat, pools, hsProfiles, hsServers, addresses] = await Promise.all([
+      const [services, filters, nat, mangle, pools, hsProfiles, hsServers, addresses] = await Promise.all([
         routerRest(router.id, '/rest/ip/service').catch(() => []),
         routerRest(router.id, '/rest/ip/firewall/filter').catch(() => []),
         routerRest(router.id, '/rest/ip/firewall/nat').catch(() => []),
+        routerRest(router.id, '/rest/ip/firewall/mangle').catch(() => []),
         routerRest(router.id, '/rest/ip/pool').catch(() => []),
         routerRest(router.id, '/rest/ip/hotspot/profile').catch(() => []),
         routerRest(router.id, '/rest/ip/hotspot').catch(() => []),
@@ -682,9 +687,11 @@ export async function POST(request) {
         enableTrial,
         trialUptime,
         trialReset,
+        blockSharing,
         existingServices: Array.isArray(services) ? services : [],
         existingFilters: Array.isArray(filters) ? filters : [],
         existingNat: Array.isArray(nat) ? nat : [],
+        existingMangle: Array.isArray(mangle) ? mangle : [],
         existingPools: Array.isArray(pools) ? pools : [],
         existingHsProfiles: Array.isArray(hsProfiles) ? hsProfiles : [],
         existingHsServers: Array.isArray(hsServers) ? hsServers : [],
@@ -736,9 +743,10 @@ export async function POST(request) {
         dns_name: safeDnsName,
         dns_servers: safeDnsServers,
         hotspot_server_name: serverName,
+        sharing: { blocked: blockSharing },
         applied_commands: applied.length,
         portal: portalRes,
-        message: `Applied ${preset === SETUP_PRESETS.AFRICAN_NETWORK ? 'African Network' : 'MikroTicket Style (Recommended)'} HotSpot preset & portal to "${router.name}".`,
+        message: `Applied ${preset === SETUP_PRESETS.AFRICAN_NETWORK ? 'African Network' : 'MikroTicket Style (Recommended)'} HotSpot preset & portal to "${router.name}"${blockSharing ? ' (Hotspot sharing OFF)' : ''}.`,
       });
     }
 

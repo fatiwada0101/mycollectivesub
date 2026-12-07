@@ -96,6 +96,7 @@ export default function OperatorRouterConfigPanel({
     interface_name: 'bridge',
     lan_network: '192.168.88.1/24',
     preset: 'quick_ticket',
+    block_sharing: true,
   });
   const [cutoffInterval, setCutoffInterval] = useState('10s');
   const [portalFilter, setPortalFilter] = useState('all');
@@ -129,7 +130,7 @@ export default function OperatorRouterConfigPanel({
     trial_profile: 'default',
   });
 
-  const [blockSharing, setBlockSharing] = useState(false);
+  const [blockSharing, setBlockSharing] = useState(true);
   const [bindingForm, setBindingForm] = useState({
     mac_address: '',
     address: '',
@@ -182,6 +183,10 @@ export default function OperatorRouterConfigPanel({
   }, [router?.id, router?.dns_name, router?.name]);
 
   useEffect(() => {
+    setView(initialView || 'menu');
+  }, [initialView, router?.id]);
+
+  useEffect(() => {
     loadRouterConfig();
   }, [loadRouterConfig]);
 
@@ -218,7 +223,7 @@ export default function OperatorRouterConfigPanel({
     setup: `MikroTicket Setup (${setupStep} of 2)`,
     dns: 'Hotspot DNS & Setup Preset',
     portal: 'Captive Portal Templates',
-    sharing: 'Share Wi-Fi Between Devices',
+    sharing: 'Hotspot Sharing (Anti-Tethering)',
     trial: 'Internet Free Trial',
     bindings: 'IP Bindings (Bypass / Block)',
     wifi: 'Wireless Wi-Fi Names (SSID)',
@@ -293,8 +298,8 @@ export default function OperatorRouterConfigPanel({
           <span className={`mt-router-chip ${liveState.network?.fasttrack_enabled ? 'mt-chip-waiting' : 'mt-chip-online'}`}>
             FastTrack: {liveState.network?.fasttrack_enabled ? 'On' : 'Off (Speed OK)'}
           </span>
-          <span className={`mt-router-chip ${liveState.sharing?.blocked ? 'mt-chip-online' : ''}`}>
-            Anti-Sharing: {liveState.sharing?.blocked ? 'Blocked' : 'Allowed'}
+          <span className={`mt-router-chip ${liveState.sharing?.blocked ? 'mt-chip-online' : 'mt-chip-waiting'}`}>
+            Hotspot Sharing: {liveState.sharing?.blocked ? 'Off (Blocked)' : 'On (Allowed)'}
           </span>
           <span className={`mt-router-chip ${liveState.trial?.enabled ? 'mt-chip-online' : ''}`}>
             Trial: {liveState.trial?.enabled ? liveState.trial.uptime_limit : 'Off'}
@@ -336,8 +341,8 @@ export default function OperatorRouterConfigPanel({
               <span className="mt-menu-item-left">
                 <span className="mt-menu-icon"><ShieldIcon size={18} /></span>
                 <span>
-                  <span className="mt-menu-title">Share Wi-Fi Between Devices</span>
-                  <span className="mt-menu-sub">{blockSharing ? 'Anti-tethering active (TTL=1 blocked)' : 'Clients can share internet via hotspot/Bluetooth'}</span>
+                  <span className="mt-menu-title">Hotspot Sharing</span>
+                  <span className="mt-menu-sub">{blockSharing ? 'Off (Recommended) — blocked via TTL=1' : 'On — clients can share via hotspot/Bluetooth'}</span>
                 </span>
               </span>
               <span className="mt-menu-chevron">›</span>
@@ -527,6 +532,13 @@ export default function OperatorRouterConfigPanel({
               </div>
 
               <ToggleSwitch
+                checked={!setupWizard.block_sharing}
+                onChange={(allow) => setSetupWizard((p) => ({ ...p, block_sharing: !allow }))}
+                label="Allow Hotspot Sharing"
+                sublabel="Off by default (Recommended) — blocks phone Wi-Fi/Bluetooth tethering using TTL=1"
+              />
+
+              <ToggleSwitch
                 checked={trialForm.enable_trial}
                 onChange={(val) => setTrialForm((p) => ({ ...p, enable_trial: val }))}
                 label="Enable 30m Internet Free Trial"
@@ -557,6 +569,7 @@ export default function OperatorRouterConfigPanel({
                       enable_trial: trialForm.enable_trial,
                       trial_uptime: trialForm.trial_uptime,
                       trial_reset: trialForm.trial_reset,
+                      block_sharing: setupWizard.block_sharing !== false,
                       business_name: portalForm.business_name,
                       show_buy_link: setupWizard.preset === 'african_network',
                     })
@@ -689,6 +702,7 @@ export default function OperatorRouterConfigPanel({
                     enable_trial: trialForm.enable_trial,
                     trial_uptime: trialForm.trial_uptime,
                     trial_reset: trialForm.trial_reset,
+                    block_sharing: true,
                     business_name: portalForm.business_name,
                   })
                 }
@@ -709,6 +723,7 @@ export default function OperatorRouterConfigPanel({
                     enable_trial: trialForm.enable_trial,
                     trial_uptime: trialForm.trial_uptime,
                     trial_reset: trialForm.trial_reset,
+                    block_sharing: true,
                     business_name: portalForm.business_name,
                     show_buy_link: true,
                   })
@@ -911,14 +926,14 @@ export default function OperatorRouterConfigPanel({
                   color: blockSharing ? '#34d399' : '#fbbf24',
                 }}
               >
-                {blockSharing ? 'Blocked (TTL=1)' : 'Sharing Allowed'}
+                {blockSharing ? 'Hotspot Sharing: OFF (TTL=1)' : 'Hotspot Sharing: ON (Allowed)'}
               </span>
               <div className="mt-sharing-node"><NetworkIcon size={20} /></div>
             </div>
             <p style={{ margin: 0, fontSize: '.82rem', color: 'var(--an-ink)' }}>
               {blockSharing
-                ? 'Clients CANNOT share their paid ticket via phone Wi-Fi hotspot or Bluetooth tethering.'
-                : 'Clients CAN share their internet connection with other devices via Wi-Fi or Bluetooth.'}
+                ? 'Hotspot sharing is OFF — clients CANNOT share their paid ticket via phone Wi-Fi hotspot or Bluetooth tethering.'
+                : 'Hotspot sharing is ON — clients CAN share their internet connection with other devices via Wi-Fi or Bluetooth.'}
             </p>
           </div>
 
@@ -926,14 +941,14 @@ export default function OperatorRouterConfigPanel({
             <label className={`mt-radio-card${blockSharing ? ' mt-radio-card-active' : ''}`} style={{ padding: '13px 14px', alignItems: 'flex-start' }}>
               <input type="radio" name="sharing_mode" checked={blockSharing} onChange={() => setBlockSharing(true)} style={{ width: 16, minHeight: 0, marginTop: 3 }} />
               <span>
-                <strong style={{ display: 'block', color: 'var(--an-ink)' }}>Block internet sharing (Recommended)</strong>
+                <strong style={{ display: 'block', color: 'var(--an-ink)' }}>Turn Off Hotspot Sharing (Recommended)</strong>
                 <small style={{ color: 'var(--an-muted)', fontWeight: 500 }}>Applies a RouterOS mangle TTL=1 rule so tethered devices cannot piggyback on 1 ticket.</small>
               </span>
             </label>
             <label className={`mt-radio-card${!blockSharing ? ' mt-radio-card-active' : ''}`} style={{ padding: '13px 14px', alignItems: 'flex-start' }}>
               <input type="radio" name="sharing_mode" checked={!blockSharing} onChange={() => setBlockSharing(false)} style={{ width: 16, minHeight: 0, marginTop: 3 }} />
               <span>
-                <strong style={{ display: 'block', color: 'var(--an-ink)' }}>Allow internet sharing</strong>
+                <strong style={{ display: 'block', color: 'var(--an-ink)' }}>Turn On Hotspot Sharing</strong>
                 <small style={{ color: 'var(--an-muted)', fontWeight: 500 }}>Removes the TTL=1 mangle rule so connected clients can tether freely.</small>
               </span>
             </label>
