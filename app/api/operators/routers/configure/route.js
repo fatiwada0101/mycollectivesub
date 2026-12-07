@@ -21,6 +21,7 @@ import {
   sanitizeDnsHostname,
   sanitizeDnsServers,
   sanitizeHexColor,
+  sanitizeTrialUptime,
   generateCleanTicketPortalFiles,
   buildQuickHotspotApiBatch,
 } from '@/lib/router-hotspot-presets.js';
@@ -282,12 +283,19 @@ export async function GET(request) {
         html_directory: primaryProf?.['html-directory'] || 'hotspot',
         login_by: primaryProf?.['login-by'] || 'cookie,http-chap,http-pap,mac-cookie',
       },
-      trial: {
-        enabled: loginByList.includes('trial'),
-        uptime_limit: primaryProf?.['trial-uptime-limit'] || '30m',
-        uptime_reset: primaryProf?.['trial-uptime-reset'] || '1d',
-        user_profile: primaryProf?.['trial-user-profile'] || 'default',
-      },
+      trial: (() => {
+        const enabled = loginByList.includes('trial');
+        const rawLimit = primaryProf?.['trial-uptime-limit'] || '';
+        const normalizedLimit = sanitizeTrialUptime(rawLimit, '3m');
+        // RouterOS factory default on a disabled profile is 30m — default to 3m until explicitly enabled
+        const effectiveLimit = !enabled && (!rawLimit || normalizedLimit === '30m') ? '3m' : normalizedLimit;
+        return {
+          enabled,
+          uptime_limit: effectiveLimit,
+          uptime_reset: primaryProf?.['trial-uptime-reset'] || '1d',
+          user_profile: primaryProf?.['trial-user-profile'] || 'default',
+        };
+      })(),
       sharing: {
         blocked: sharingBlocked,
       },
@@ -412,7 +420,7 @@ export async function POST(request) {
 
     if (action === 'update_trial') {
       const enableTrial = Boolean(body.enable_trial);
-      const trialUptime = sanitizeDurationToken(body.trial_uptime, '30m');
+      const trialUptime = sanitizeTrialUptime(body.trial_uptime, '3m');
       const trialReset = sanitizeDurationToken(body.trial_reset, '1d');
       const trialProfile = sanitizeProfileName(body.trial_profile) || 'default';
 
@@ -652,7 +660,7 @@ export async function POST(request) {
       const safeDnsName = sanitizeDnsHostname(body.dns_name, router.dns_name || 'hotspot.africannetwork.net');
       const safeDnsServers = sanitizeDnsServers(body.dns_servers || '1.1.1.1,8.8.8.8') || '1.1.1.1,8.8.8.8';
       const enableTrial = Boolean(body.enable_trial);
-      const trialUptime = sanitizeDurationToken(body.trial_uptime, '30m');
+      const trialUptime = sanitizeTrialUptime(body.trial_uptime, '3m');
       const trialReset = sanitizeDurationToken(body.trial_reset, '1d');
       const blockSharing = body.block_sharing !== false;
 

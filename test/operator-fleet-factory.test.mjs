@@ -1205,6 +1205,7 @@ test('hotspot presets, clean PIN/User portal, WiFi 6 expiry kick, paused/user-pa
     sanitizeDnsHostname: presetsMod.sanitizeDnsHostname,
     sanitizeDnsServers: presetsMod.sanitizeDnsServers,
     sanitizeHexColor: presetsMod.sanitizeHexColor,
+    sanitizeTrialUptime: presetsMod.sanitizeTrialUptime,
     generateCleanTicketPortalFiles: presetsMod.generateCleanTicketPortalFiles,
     buildQuickHotspotApiBatch: presetsMod.buildQuickHotspotApiBatch,
     validateUserAuth: async () => activeCfgUser,
@@ -1245,7 +1246,7 @@ test('hotspot presets, clean PIN/User portal, WiFi 6 expiry kick, paused/user-pa
       }
       if (path === '/rest/ip/dns') return new Response(JSON.stringify({ servers: '1.1.1.1,8.8.8.8', 'allow-remote-requests': 'true' }), { status: 200 });
       if (path === '/rest/ip/hotspot') return new Response(JSON.stringify([{ '.id': '*H1', name: 'an-hs-1', interface: 'bridge', profile: 'an-hsp-1' }]), { status: 200 });
-      if (path === '/rest/ip/hotspot/profile') return new Response(JSON.stringify([{ '.id': '*P1', name: 'an-hsp-1', 'dns-name': 'hotspot.old.ng', 'login-by': 'cookie,http-chap,http-pap,mac-cookie', 'html-directory': 'hotspot' }]), { status: 200 });
+      if (path === '/rest/ip/hotspot/profile') return new Response(JSON.stringify([{ '.id': '*P1', name: 'an-hsp-1', 'dns-name': 'hotspot.old.ng', 'login-by': 'cookie,http-chap,http-pap,mac-cookie', 'trial-uptime-limit': '00:30:00', 'html-directory': 'hotspot' }]), { status: 200 });
       if (path === '/rest/ip/firewall/filter') return new Response(JSON.stringify([{ '.id': '*F1', action: 'fasttrack-connection', disabled: 'false' }]), { status: 200 });
       if (path === '/rest/system/scheduler') return new Response(JSON.stringify([{ '.id': '*SC1', name: 'an-voucher-expiry-v1', interval: '10s' }]), { status: 200 });
       return new Response(JSON.stringify([]), { status: 200 });
@@ -1263,6 +1264,8 @@ test('hotspot presets, clean PIN/User portal, WiFi 6 expiry kick, paused/user-pa
   const getBody = await getRes.json();
   assert.equal(getBody.dns.servers, '1.1.1.1,8.8.8.8');
   assert.equal(getBody.network.fasttrack_enabled, true);
+  assert.equal(getBody.trial.enabled, false);
+  assert.equal(getBody.trial.uptime_limit, '3m');
 
   // Owner updates DNS + disables FastTrack
   const dnsRes = await cfgApi.POST(new Request('https://example.invalid/api/operators/routers/configure', {
@@ -1346,16 +1349,32 @@ test('hotspot presets, clean PIN/User portal, WiFi 6 expiry kick, paused/user-pa
   });
   assert.ok(allowSharingCmds.some((c) => c.path === '/ip/firewall/mangle/remove' && c.params['.id'] === '*M1'), 'explicitly allowing hotspot sharing must remove TTL=1 mangle rule');
 
-  // apply_preset endpoint must turn hotspot sharing OFF by default
+  // apply_preset endpoint must turn hotspot sharing OFF by default and default free trial to 3m
   const presetRes = await cfgApi.POST(new Request('https://example.invalid/api/operators/routers/configure', {
     method: 'POST',
-    body: JSON.stringify({ router_id: routerId, action: 'apply_preset', preset: 'quick_ticket', dns_name: 'wifi.kano.ng' }),
+    body: JSON.stringify({ router_id: routerId, action: 'apply_preset', preset: 'quick_ticket', dns_name: 'wifi.kano.ng', enable_trial: true }),
   }));
   assert.equal(presetRes.status, 200);
   const presetBody = await presetRes.json();
   assert.equal(presetBody.sharing?.blocked, true);
 
-  // Verify MikroTicket visual design system, Recommended default preset & Hotspot Sharing OFF default guards
+  // Internet Free Trial defaults to 3m and treats custom bare numbers as minutes (never seconds)
+  assert.equal(presetsMod.sanitizeTrialUptime('', '3m'), '3m');
+  assert.equal(presetsMod.sanitizeTrialUptime('7', '3m'), '7m');
+  assert.equal(presetsMod.sanitizeTrialUptime(12, '3m'), '12m');
+  assert.equal(presetsMod.sanitizeTrialUptime('00:03:00', '3m'), '3m');
+  const defaultTrialCmds = presetsMod.buildQuickHotspotApiBatch({ lanIp: '192.168.88.1', bridgeName: 'bridge', enableTrial: true });
+  assert.ok(defaultTrialCmds.some((c) => c.path === '/ip/hotspot/profile/add' && c.params['trial-uptime-limit'] === '3m'), 'default trial uptime must be 3m');
+  const customTrialRes = await cfgApi.POST(new Request('https://example.invalid/api/operators/routers/configure', {
+    method: 'POST',
+    body: JSON.stringify({ router_id: routerId, action: 'update_trial', enable_trial: true, trial_uptime: '7' }),
+  }));
+  assert.equal(customTrialRes.status, 200);
+  const customTrialBody = await customTrialRes.json();
+  assert.equal(customTrialBody.trial?.uptime_limit, '7m');
+  assert.ok(restWrites.some((w) => w.path === '/rest/ip/hotspot/profile/set' && w.body['trial-uptime-limit'] === '7m'));
+
+  // Verify MikroTicket visual design system, Recommended default preset, Hotspot Sharing OFF & 3m Trial default guards
   const [cssSrc, wifiSetupSrc, cfgPanelSrc, voucherFactorySrc] = await Promise.all([
     read('app/platform.css'),
     read('app/operators/OperatorWifiAutoSetup.js'),
@@ -1363,8 +1382,8 @@ test('hotspot presets, clean PIN/User portal, WiFi 6 expiry kick, paused/user-pa
     read('app/operators/OperatorVoucherFactory.js'),
   ]);
   assert.ok(cssSrc.includes('#d81b53') && cssSrc.includes('.mt-underline-tabs') && cssSrc.includes('.mt-cutoff-group'));
-  assert.ok(wifiSetupSrc.includes("setup_preset: 'quick_ticket'") && wifiSetupSrc.includes('Recommended') && wifiSetupSrc.includes('block_sharing: true'));
-  assert.ok(cfgPanelSrc.includes('Hotspot Setup (') && cfgPanelSrc.includes('Automatic Cut-Off') && cfgPanelSrc.includes('useState(true)') && cfgPanelSrc.includes('Hotspot Sharing:'));
+  assert.ok(wifiSetupSrc.includes("setup_preset: 'quick_ticket'") && wifiSetupSrc.includes('Recommended') && wifiSetupSrc.includes('block_sharing: true') && wifiSetupSrc.includes("trial_uptime: '3m'"));
+  assert.ok(cfgPanelSrc.includes('Hotspot Setup (') && cfgPanelSrc.includes('Automatic Cut-Off') && cfgPanelSrc.includes('useState(true)') && cfgPanelSrc.includes('Hotspot Sharing:') && cfgPanelSrc.includes("trial_uptime: '3m'") && cfgPanelSrc.includes('Custom Trial Time (minutes)'));
   assert.ok(voucherFactorySrc.includes('Preview of the ticket') && voucherFactorySrc.includes('Output Format'));
 });
 

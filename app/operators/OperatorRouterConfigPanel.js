@@ -22,8 +22,21 @@ const DNS_PRESETS = [
   { label: 'Google DNS', value: '8.8.8.8,8.8.4.4' },
   { label: 'Quad9 Security', value: '9.9.9.9,149.112.112.112' },
 ];
-const TRIAL_UPTIMES = ['15m', '30m', '1h', '2h'];
+const TRIAL_UPTIMES = ['3m', '5m', '10m', '15m', '30m', '1h'];
 const TRIAL_RESETS = ['12h', '1d', '7d'];
+
+function trialMinutesInput(token) {
+  const str = String(token || '').trim().toLowerCase();
+  if (!str) return '';
+  const mMatch = /^(\d+)m$/.exec(str);
+  if (mMatch) return mMatch[1];
+  const hMatch = /^(\d+)h$/.exec(str);
+  if (hMatch) return String(Number(hMatch[1]) * 60);
+  const hms = /^(\d{1,2}):(\d{2}):(\d{2})$/.exec(str);
+  if (hms) return String(Number(hms[1]) * 60 + Number(hms[2]));
+  if (/^\d+$/.test(str)) return str;
+  return '';
+}
 
 const PORTAL_LIBRARY = [
   {
@@ -125,7 +138,7 @@ export default function OperatorRouterConfigPanel({
 
   const [trialForm, setTrialForm] = useState({
     enable_trial: false,
-    trial_uptime: '30m',
+    trial_uptime: '3m',
     trial_reset: '1d',
     trial_profile: 'default',
   });
@@ -155,7 +168,7 @@ export default function OperatorRouterConfigPanel({
       });
       setTrialForm({
         enable_trial: Boolean(data.trial?.enabled),
-        trial_uptime: data.trial?.uptime_limit || '30m',
+        trial_uptime: data.trial?.uptime_limit || '3m',
         trial_reset: data.trial?.uptime_reset || '1d',
         trial_profile: data.trial?.user_profile || 'default',
       });
@@ -540,10 +553,51 @@ export default function OperatorRouterConfigPanel({
 
               <ToggleSwitch
                 checked={trialForm.enable_trial}
-                onChange={(val) => setTrialForm((p) => ({ ...p, enable_trial: val }))}
-                label="Enable 30m Internet Free Trial"
-                sublabel="Shows a free trial button on the Wi-Fi login page"
+                onChange={(val) =>
+                  setTrialForm((p) => ({
+                    ...p,
+                    enable_trial: val,
+                    trial_uptime: p.trial_uptime || '3m',
+                  }))
+                }
+                label="Enable Internet Free Trial"
+                sublabel="Default: 3 min · Shows a free trial button on the Wi-Fi login page"
               />
+
+              {trialForm.enable_trial && (
+                <div className="mt-stack" style={{ gap: 8, padding: '10px 12px', borderRadius: 12, border: '1px solid var(--an-border)', background: 'rgba(14, 95, 216, 0.06)' }}>
+                  <div className="mt-plan-chips">
+                    {TRIAL_UPTIMES.map((u) => (
+                      <button
+                        key={u}
+                        type="button"
+                        className={`mt-plan-chip${trialForm.trial_uptime === u ? ' mt-plan-chip-active' : ''}`}
+                        onClick={() => setTrialForm((p) => ({ ...p, trial_uptime: u }))}
+                      >
+                        {u}
+                      </button>
+                    ))}
+                  </div>
+                  <label>
+                    Custom Trial Time (minutes)
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min="1"
+                      max="1440"
+                      value={trialMinutesInput(trialForm.trial_uptime)}
+                      onChange={(e) => {
+                        const digits = e.target.value.replace(/\D/g, '');
+                        setTrialForm((p) => ({
+                          ...p,
+                          trial_uptime: digits ? `${Math.min(Math.max(Number(digits), 1), 1440)}m` : '',
+                        }));
+                      }}
+                      placeholder="3"
+                    />
+                  </label>
+                </div>
+              )}
 
               <div className="an-actions" style={{ gap: 8 }}>
                 <button
@@ -567,7 +621,7 @@ export default function OperatorRouterConfigPanel({
                       dns_name: dnsForm.dns_name,
                       dns_servers: dnsForm.dns_servers,
                       enable_trial: trialForm.enable_trial,
-                      trial_uptime: trialForm.trial_uptime,
+                      trial_uptime: trialForm.trial_uptime || '3m',
                       trial_reset: trialForm.trial_reset,
                       block_sharing: setupWizard.block_sharing !== false,
                       business_name: portalForm.business_name,
@@ -977,19 +1031,34 @@ export default function OperatorRouterConfigPanel({
         <div className="mt-stack">
           <ToggleSwitch
             checked={trialForm.enable_trial}
-            onChange={(val) => setTrialForm((p) => ({ ...p, enable_trial: val }))}
+            onChange={(val) =>
+              setTrialForm((p) => ({
+                ...p,
+                enable_trial: val,
+                trial_uptime: p.trial_uptime || '3m',
+              }))
+            }
             label="Enable Internet Free Trial"
-            sublabel="Shows a 'Try Free Internet Trial' link directly on the captive portal login card"
+            sublabel="Default: 3 min · Shows a 'Try Free Internet Trial' link directly on the captive portal login card"
           />
 
           <div className="an-grid an-grid-two">
             <label>
-              Trial Duration
+              Trial Duration (minutes — custom number)
               <input
-                type="text"
-                value={trialForm.trial_uptime}
-                onChange={(e) => setTrialForm((p) => ({ ...p, trial_uptime: e.target.value }))}
-                placeholder="30m"
+                type="number"
+                inputMode="numeric"
+                min="1"
+                max="1440"
+                value={trialMinutesInput(trialForm.trial_uptime)}
+                onChange={(e) => {
+                  const digits = e.target.value.replace(/\D/g, '');
+                  setTrialForm((p) => ({
+                    ...p,
+                    trial_uptime: digits ? `${Math.min(Math.max(Number(digits), 1), 1440)}m` : '',
+                  }));
+                }}
+                placeholder="3"
               />
             </label>
             <label>
@@ -1030,7 +1099,7 @@ export default function OperatorRouterConfigPanel({
             type="button"
             className="mt-cta-primary"
             disabled={saving}
-            onClick={() => submitAction({ action: 'update_trial', ...trialForm })}
+            onClick={() => submitAction({ action: 'update_trial', ...trialForm, trial_uptime: trialForm.trial_uptime || '3m' })}
           >
             {saving ? 'Saving Trial…' : 'Save Free Trial Settings'}
           </button>

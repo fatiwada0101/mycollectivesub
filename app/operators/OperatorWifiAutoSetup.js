@@ -18,6 +18,16 @@ import {
 import { haptic } from '../../lib/haptics';
 
 const COMMON_ROUTER_IPS = ['192.168.88.1', '192.168.0.1', '10.5.50.1'];
+const TRIAL_PRESETS = ['3m', '5m', '10m', '15m', '30m', '1h'];
+
+function trialMinutesValue(token) {
+  const s = String(token || '').trim().toLowerCase();
+  const m = /^(\d+)m$/.exec(s);
+  if (m) return m[1];
+  const h = /^(\d+)h$/.exec(s);
+  if (h) return String(Number(h[1]) * 60);
+  return /^\d+$/.test(s) ? s : '';
+}
 
 export default function OperatorWifiAutoSetup({
   locations = [],
@@ -50,6 +60,7 @@ export default function OperatorWifiAutoSetup({
     dns_servers: '1.1.1.1,8.8.8.8',
     setup_preset: 'quick_ticket',
     enable_trial: false,
+    trial_uptime: '3m',
     block_sharing: true,
   });
   const [showExtra, setShowExtra] = useState(false);
@@ -160,6 +171,7 @@ export default function OperatorWifiAutoSetup({
         dnsServers: form.dns_servers.trim() || '1.1.1.1,8.8.8.8',
         setupPreset: form.setup_preset,
         enableTrial: Boolean(form.enable_trial),
+        trialUptime: form.trial_uptime || '3m',
         blockSharing: form.block_sharing !== false,
         alreadyConfigured: form.setup_preset === 'existing',
         cloudUrl: window.location.origin,
@@ -535,10 +547,50 @@ export default function OperatorWifiAutoSetup({
                 <input
                   type="checkbox"
                   checked={Boolean(form.enable_trial)}
-                  onChange={(e) => setForm((p) => ({ ...p, enable_trial: e.target.checked }))}
+                  onChange={(e) =>
+                    setForm((p) => ({
+                      ...p,
+                      enable_trial: e.target.checked,
+                      trial_uptime: p.trial_uptime || '3m',
+                    }))
+                  }
                 />
-                <span>Enable 30-minute Free Trial link on login portal</span>
+                <span>Enable Free Trial link on login portal (3 min default)</span>
               </label>
+              {form.enable_trial && (
+                <div className="mt-stack" style={{ gap: 8, padding: '10px 12px', borderRadius: 12, border: '1px solid var(--an-border)', background: 'rgba(14, 95, 216, 0.06)' }}>
+                  <div className="mt-plan-chips">
+                    {TRIAL_PRESETS.map((u) => (
+                      <button
+                        key={u}
+                        type="button"
+                        className={`mt-plan-chip${form.trial_uptime === u ? ' mt-plan-chip-active' : ''}`}
+                        onClick={() => setForm((p) => ({ ...p, trial_uptime: u }))}
+                      >
+                        {u}
+                      </button>
+                    ))}
+                  </div>
+                  <label>
+                    Custom Trial Time (minutes)
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min="1"
+                      max="1440"
+                      value={trialMinutesValue(form.trial_uptime)}
+                      onChange={(e) => {
+                        const digits = e.target.value.replace(/\D/g, '');
+                        setForm((p) => ({
+                          ...p,
+                          trial_uptime: digits ? `${Math.min(Math.max(Number(digits), 1), 1440)}m` : '',
+                        }));
+                      }}
+                      placeholder="3"
+                    />
+                  </label>
+                </div>
+              )}
             </div>
           )}
 
