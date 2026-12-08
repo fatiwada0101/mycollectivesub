@@ -67,6 +67,9 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/super-admin') ||
     url.pathname.startsWith('/admin') ||
+    url.pathname.startsWith('/tutorials/') ||
+    url.pathname.endsWith('.mp4') ||
+    request.headers.has('range') ||
     request.headers.has('authorization')
   ) {
     return;

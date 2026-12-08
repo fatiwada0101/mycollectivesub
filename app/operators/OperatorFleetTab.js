@@ -19,6 +19,7 @@ import {
 import { haptic } from '../../lib/haptics';
 import OperatorWifiAutoSetup from './OperatorWifiAutoSetup';
 import OperatorRouterConfigPanel from './OperatorRouterConfigPanel';
+import TutorialVideoCard from '../components/TutorialVideoCard';
 
 function formatLastSeen(ts) {
   if (!ts) return 'Never seen';
@@ -447,26 +448,29 @@ export default function OperatorFleetTab({
 
           {/* Clean 2-Tab Switch: Connect via Wi-Fi | 1-Line WinBox */}
           {!editingRouter && (
-            <div className="mt-seg-tabs" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={setupMode === 'wifi'}
-                className={`mt-seg-tab${setupMode === 'wifi' ? ' mt-seg-tab-active' : ''}`}
-                onClick={() => { setSetupMode('wifi'); setPollingScript(''); setBootstrapResult(null); }}
-              >
-                Wi-Fi Auto-Setup
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={setupMode === 'zerotouch'}
-                className={`mt-seg-tab${setupMode === 'zerotouch' ? ' mt-seg-tab-active' : ''}`}
-                onClick={() => { setSetupMode('zerotouch'); setPollingScript(''); }}
-              >
-                1-Line WinBox
-              </button>
-            </div>
+            <>
+              <TutorialVideoCard variant="compact" />
+              <div className="mt-seg-tabs" role="tablist">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={setupMode === 'wifi'}
+                  className={`mt-seg-tab${setupMode === 'wifi' ? ' mt-seg-tab-active' : ''}`}
+                  onClick={() => { setSetupMode('wifi'); setPollingScript(''); setBootstrapResult(null); }}
+                >
+                  Wi-Fi Auto-Setup
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={setupMode === 'zerotouch'}
+                  className={`mt-seg-tab${setupMode === 'zerotouch' ? ' mt-seg-tab-active' : ''}`}
+                  onClick={() => { setSetupMode('zerotouch'); setPollingScript(''); }}
+                >
+                  1-Line WinBox
+                </button>
+              </div>
+            </>
           )}
 
           {/* MikroTicket-Style Direct Wi-Fi Auto-Setup */}

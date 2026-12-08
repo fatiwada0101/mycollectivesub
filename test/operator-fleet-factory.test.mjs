@@ -1374,17 +1374,25 @@ test('hotspot presets, clean PIN/User portal, WiFi 6 expiry kick, paused/user-pa
   assert.equal(customTrialBody.trial?.uptime_limit, '7m');
   assert.ok(restWrites.some((w) => w.path === '/rest/ip/hotspot/profile/set' && w.body['trial-uptime-limit'] === '7m'));
 
-  // Verify MikroTicket visual design system, Recommended default preset, Hotspot Sharing OFF & 3m Trial default guards
-  const [cssSrc, wifiSetupSrc, cfgPanelSrc, voucherFactorySrc] = await Promise.all([
+  // Verify MikroTicket visual design system, Recommended default preset, Hotspot Sharing OFF, 3m Trial & Tutorial Video guards
+  const [cssSrc, wifiSetupSrc, cfgPanelSrc, voucherFactorySrc, landingSrc, navSrc, fleetSrc, tutorialCardSrc, swSrc] = await Promise.all([
     read('app/platform.css'),
     read('app/operators/OperatorWifiAutoSetup.js'),
     read('app/operators/OperatorRouterConfigPanel.js'),
     read('app/operators/OperatorVoucherFactory.js'),
+    read('app/landing/page.js'),
+    read('app/operators/OperatorWorkspaceNav.js'),
+    read('app/operators/OperatorFleetTab.js'),
+    read('app/components/TutorialVideoCard.js'),
+    read('public/sw.js'),
   ]);
   assert.ok(cssSrc.includes('#d81b53') && cssSrc.includes('.mt-underline-tabs') && cssSrc.includes('.mt-cutoff-group'));
   assert.ok(wifiSetupSrc.includes("setup_preset: 'quick_ticket'") && wifiSetupSrc.includes('Recommended') && wifiSetupSrc.includes('block_sharing: true') && wifiSetupSrc.includes("trial_uptime: '3m'"));
   assert.ok(cfgPanelSrc.includes('Hotspot Setup (') && cfgPanelSrc.includes('Automatic Cut-Off') && cfgPanelSrc.includes('useState(true)') && cfgPanelSrc.includes('Hotspot Sharing:') && cfgPanelSrc.includes("trial_uptime: '3m'") && cfgPanelSrc.includes('Custom Trial Time (minutes)'));
   assert.ok(voucherFactorySrc.includes('Preview of the ticket') && voucherFactorySrc.includes('Output Format'));
+  assert.ok(tutorialCardSrc.includes('/tutorials/african-network-app-tutorial.mp4') && tutorialCardSrc.includes('Download Tutorial Video (MP4)'));
+  assert.ok(landingSrc.includes('TutorialVideoCard') && navSrc.includes('TutorialVideoCard') && fleetSrc.includes('TutorialVideoCard'));
+  assert.ok(swSrc.includes("'/tutorials/'") && swSrc.includes("'.mp4'"));
 });
 
 test('reset-router onboarding deduplicates owned routers, starts offline until verified, and falls back to RouterOS CLI cert repair', async () => {

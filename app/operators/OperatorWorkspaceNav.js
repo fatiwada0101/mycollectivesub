@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import TutorialVideoCard from '../components/TutorialVideoCard';
 import {
   ClockIcon,
   CpuIcon,
@@ -473,6 +474,8 @@ export function OperatorOverview({
           </div>
         </div>
       )}
+      {/* App & Router Setup Video Tutorial (Watch or Download MP4) */}
+      <TutorialVideoCard variant="operator" />
     </section>;
   }
 
@@ -559,6 +562,9 @@ export function OperatorOverview({
           <PlusIcon size={18} /> Add my first router
         </a>
       </div>
+
+      {/* App & Router Setup Video Tutorial (Watch or Download MP4) */}
+      <TutorialVideoCard variant="operator" />
     </section>;
   }
 
@@ -624,5 +630,7 @@ export function OperatorOverview({
         </div>
       )}
     </div>
+
+    <TutorialVideoCard variant="operator" />
   </section>;
 }

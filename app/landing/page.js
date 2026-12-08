@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { enableGuestSession, getGuestVouchers } from '../../lib/guest-vouchers.js';
 import { ActivityIcon, ArrowUpRightIcon, GlobeIcon, NetworkIcon, TicketIcon, UsersIcon, WifiIcon } from '../components/Icons';
 import { PlatformFooter, PlatformHeader } from '../components/PlatformShell';
+import TutorialVideoCard from '../components/TutorialVideoCard';
 
 const features = [
   { title: 'Connect your MikroTik', description: 'Bring your own router on Starlink or another internet connection.', icon: NetworkIcon, href: '/operators#registration' },
@@ -44,6 +45,7 @@ export default function LandingPage() {
             <p>Connect your MikroTik, manage vouchers, and sell Wi-Fi access from one platform. Customers can find and buy a pass online.</p>
             <div className="an-actions">
               <Link href="/operators#registration" className="an-button an-button-inverse">Register your network <ArrowUpRightIcon size={16} /></Link>
+              <a href="#tutorial" className="an-button an-button-ghost">Watch Tutorial Video (MP4)</a>
               <Link href="/market" className="an-button an-button-ghost">Find a Wi-Fi voucher</Link>
             </div>
           </div>
@@ -62,6 +64,8 @@ export default function LandingPage() {
             <button onClick={openDashboard} className="an-button an-button-secondary">Continue as Guest (Dashboard)</button>
           </div>
         </div>
+
+        <TutorialVideoCard variant="landing" />
 
         <section className="an-section" aria-labelledby="features-title">
           <div className="an-section-heading">
